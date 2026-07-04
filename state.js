@@ -93,6 +93,7 @@ console.log('##%UNFOLD loaded: state.js');
 
   function createFetchProgress() {
     return {
+      startTime: Date.now(),
       phase: "idle",
       followers: { count: 0, page: 0, done: false },
       following: { count: 0, page: 0, done: false },

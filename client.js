@@ -3,6 +3,7 @@ console.log('##%UNFOLD loaded: client.js');
 
 function runAnalysis() {
   state.loading = true;
+  state.bgRunning = true;
   state.error = "";
   state.fromCache = false;
   state.fetchProgress.phase = "resolve";
