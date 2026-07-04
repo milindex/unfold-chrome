@@ -5,6 +5,14 @@ All notable changes to the Unfold extension will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.0] - 2026-07-04
+
+### Added
+- **Account Journal**: A brand new "Journal" tab that acts as a time machine for your account.
+- **Diffing Engine**: Unfold now compares your newest scan with your previous scan and calculates the exact changes.
+- **Historical Timeline**: Visually see precisely who unfollowed you, who you gained, and who you newly followed, grouped by date.
+- **Storage Optimization**: We only save the *changes* between scans rather than full snapshots, keeping your database footprint incredibly small over time.
+
 ## [1.0.0] - 2026-07-04
 
 ### Added
