@@ -1,0 +1,34 @@
+{
+  "manifest_version": 3,
+  "name": "Unfold — Instagram Follower Analytics",
+  "version": "2.8.0",
+  "description": "Instagram follower analytics — follow-back checker, per-user stats, full-screen dashboard",
+  "author": "Milind",
+  "homepage_url": "https://github.com/local/unfold",
+  "icons": {
+    "16": "icons/unfold.png",
+    "48": "icons/unfold.png",
+    "128": "icons/unfold.png"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://www.instagram.com/*"],
+      "js": [
+        "config.js",
+        "utils.js",
+        "db.js",
+        "state.js",
+        "api.js",
+        "client.js",
+        "ui.js",
+        "content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "background": {
+    "service_worker": "service_worker.js"
+  },
+  "permissions": ["storage", "cookies"],
+  "host_permissions": ["https://www.instagram.com/*"]
+}
