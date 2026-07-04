@@ -1,7 +1,7 @@
 console.log('##%UNFOLD loaded: state.js');
   // ─── Smart Speed Controller ───────────────────────────────────────────────
 
-  const speedCtrl = {
+  var speedCtrl = {
     baseDelay: 750,
     currentDelay: 750,
     errors: 0,
@@ -52,7 +52,7 @@ console.log('##%UNFOLD loaded: state.js');
 
   // ─── State ─────────────────────────────────────────────────────────────────
 
-  const state = {
+  var state = {
     account: null,
     settings: loadSettings(),
     open: false,

@@ -1,6 +1,6 @@
 console.log('##%UNFOLD loaded: sw_stubs.js');
 
-let currentTabId = null;
+var currentTabId = null;
 
 function sendMessageToClient(msg) {
   if (currentTabId) {
