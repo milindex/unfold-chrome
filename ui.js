@@ -577,6 +577,107 @@ console.log('##%UNFOLD loaded: ui.js');
     </div>`;
   }
 
+  function renderMainBody() {
+    if (state.loading && !state.result) {
+      return `<div class="igsa-empty"><div class="igsa-spinner"></div><p style="margin-top:16px;">Analyzing account... this may take a moment.</p></div>`;
+    }
+    if (state.error) {
+      return `<div class="igsa-empty"><h3>Analysis failed</h3><p>${state.error}</p><button class="igsa-btn igsa-btn--primary" data-action="reanalyze" style="margin-top:16px">Try Again</button></div>`;
+    }
+    if (!state.result) {
+      return `<div class="igsa-empty">
+        <h3>Ready to analyze</h3>
+        <p>Press the button below to scan your followers and following lists.</p>
+        <button class="igsa-btn igsa-btn--primary" data-action="reanalyze" style="margin-top:16px">Run Analysis</button>
+      </div>`;
+    }
+
+    const bodyParts = [];
+
+    if (state.activeTab !== "overview" && state.activeTab !== "journal") {
+      bodyParts.push(`<div class="igsa-toolbar">
+        <input type="search" class="igsa-input" placeholder="Search users... ⌘K" value="${esc(state.search)}" data-action="search" />
+        <button type="button" class="igsa-btn" data-action="copy">Copy</button>
+      </div>`);
+    }
+
+    bodyParts.push(renderUserList());
+
+    return bodyParts.join("");
+  }
+
+  function renderOverview() {
+    const { counts } = state.result;
+    const { history } = state.account;
+    
+    let fbRate = counts.following > 0 ? (counts.mutual / counts.following) * 100 : 0;
+    fbRate = fbRate.toFixed(1);
+    
+    let healthLabel = "Good";
+    let healthClass = "good";
+    if (fbRate > 90) { healthLabel = "Excellent"; healthClass = "excellent"; }
+    else if (fbRate < 50) { healthLabel = "Needs Work"; healthClass = "poor"; }
+
+    let trendHtml = "Run another scan tomorrow to see trends";
+    if (history && history.length > 1) {
+       const prev = history[history.length - 2].counts;
+       const diff = fbRate - (prev.mutual / prev.following * 100);
+       if (diff > 0) trendHtml = `▲ +${diff.toFixed(1)}% compared to last scan`;
+       else if (diff < 0) trendHtml = `▼ ${Math.abs(diff).toFixed(1)}% compared to last scan`;
+       else trendHtml = `No change since last scan`;
+    }
+
+    return `
+      <div class="igsa-hero">
+        <div class="igsa-hero-title">Account Health</div>
+        <div class="igsa-hero-value">
+           <span>${fbRate}% Follow-back</span>
+           <span class="igsa-hero-badge ${healthClass}">${healthLabel}</span>
+        </div>
+        <div class="igsa-hero-sub">${trendHtml}</div>
+      </div>
+      <div class="igsa-stats">
+        <div class="igsa-stat" data-action="tab" data-tab="followers">
+          <div class="igsa-stat-label">Followers</div>
+          <div class="igsa-stat-val">${formatNumber(counts.followers)}</div>
+        </div>
+        <div class="igsa-stat" data-action="tab" data-tab="followings">
+          <div class="igsa-stat-label">Following</div>
+          <div class="igsa-stat-val">${formatNumber(counts.following)}</div>
+        </div>
+        <div class="igsa-stat" data-action="tab" data-tab="mutual">
+          <div class="igsa-stat-label">Mutual</div>
+          <div class="igsa-stat-val" style="color:var(--igsa-info)">${formatNumber(counts.mutual)}</div>
+        </div>
+        <div class="igsa-stat" data-action="tab" data-tab="dontFollowMeBack">
+          <div class="igsa-stat-label">Don't follow you back</div>
+          <div class="igsa-stat-val" style="color:var(--igsa-warning)">${formatNumber(counts.following - counts.mutual)}</div>
+        </div>
+        <div class="igsa-stat" data-action="tab" data-tab="iDontFollowBack">
+          <div class="igsa-stat-label">You don't follow back</div>
+          <div class="igsa-stat-val" style="color:var(--igsa-danger)">${formatNumber(counts.followers - counts.mutual)}</div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderUserList() {
+    if (state.activeTab === "overview") return renderOverview();
+    if (state.activeTab === "journal") return renderJournal();
+    
+    const list = getActiveList();
+    if (!list.length) return `<div class="igsa-empty"><h3>No users found</h3><p>Try clearing your search or checking another tab.</p></div>`;
+
+    const limit = Math.min(list.length, state.renderLimit);
+    const html = new Array(limit);
+    for (let i = 0; i < limit; i++) html[i] = renderUserRow(list[i]);
+    const remaining = list.length - limit;
+
+    return `
+      <div class="igsa-list">${html.join("")}</div>
+      ${remaining > 0 ? `<button type="button" class="igsa-btn igsa-btn--ghost igsa-load-more" data-action="load-more" style="width:100%;margin-top:12px;">Load ${formatNumber(Math.min(getRuntimeConfig().listChunk, remaining))} more · ${formatNumber(remaining)} left</button>` : ""}`;
+  }
+
 function renderUserRow(user) {
     const isVerified = user.is_verified ? `<span class="igsa-badge verified"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>Verified</span>` : "";
     const isPrivate = user.is_private ? `<span class="igsa-badge private"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zM9 6c0-1.66 1.34-3 3-3s3 1.34 3 3v2H9V6zm9 14H6V10h12v10zm-6-3c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2z"/></svg>Private</span>` : "";
@@ -744,6 +845,10 @@ function renderExports() {
         </label>
         <button type="button" class="igsa-btn igsa-btn--primary" data-action="csv-download" style="margin-top:16px;">Download CSV</button>
       </div>`;
+  }
+  function renderDropdown(setting, options, currentValue) {
+    let optsHtml = options.map(opt => `<option value="${opt.value}" ${opt.value === currentValue ? "selected" : ""}>${opt.label}</option>`).join('');
+    return `<select class="igsa-input" data-setting="${setting}" style="padding: 10px;">${optsHtml}</select>`;
   }
 
   function renderSettings() {

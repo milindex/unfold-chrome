@@ -1,135 +1,449 @@
-# 🚀 Phase 1 — Foundation (Current → v1.0)
+# 🚀 Phase 1 — Foundation (v1.0)
 
-Goal: Stable, fast, polished.
+> **Goal:** Fast, stable, polished, production-ready.
 
-## Core
+## Core Analysis
+
 - [x] Followers
 - [x] Following
 - [x] Mutual
-- [x] Doesn't follow back
-- [x] I don't follow back
-- [x] CSV Export
-- [x] Copy usernames
+- [x] Doesn't Follow Back
+- [x] I Don't Follow Back
 - [x] Search
+- [x] Copy Usernames
+- [x] CSV Export
 - [x] IndexedDB Cache
 - [x] Incremental Fetch
 - [x] Background Analysis
 - [x] Progress Loader
 
+---
+
 ## Performance
-- [x] Split content.js into modules
-- [x] Background worker (extension worker)
-- [x] Lazy avatar loading
-- [x] Better error logging
-- [ ] Virtual scrolling
-- [ ] IndexedDB migrations
-- [ ] Memoized Sets (Optimization)
-- [ ] Faster cache restore
-- [ ] Analytics benchmark page
 
-## UI
-- [x] Empty states
+### Completed
+
+- [x] Split `content.js` into modules
+- [x] Extension Worker
+- [x] Lazy Avatar Loading
+- [x] Better Error Logging
+
+### Remaining
+
+- [ ] Virtual Scrolling
+- [ ] Memoized Sets
+- [ ] Faster Cache Restore
+- [ ] IndexedDB Migrations
+- [ ] Avatar Cache
+- [ ] Incremental Rendering
+- [ ] Debounced Search
+- [ ] Worker CSV Export
+- [ ] IndexedDB Compression
+- [ ] Analytics Benchmark Page
+
+---
+
+## UI Polish
+
+### Visual Hierarchy ⭐
+
+- [ ] Redesign dashboard hierarchy
+- [ ] Reduce border density
+- [ ] Improve spacing scale
+- [ ] Improve typography hierarchy
+- [ ] Compact statistic cards
+- [ ] Better responsive layout
+
+---
+
+### Components
+
 - [ ] Skeleton loaders
+- [x] Empty states
+- [ ] Better loading states
 - [ ] Better animations
-- [ ] Keyboard shortcuts
-- [ ] Context menu
-- [ ] Compact mode
-- [ ] Table view
-- [ ] Card view
+- [ ] Count-up number animations
+- [ ] Hover micro-interactions
+- [ ] Better tab transitions
 
-# 🚀 Phase 2 — Relationship Tracking (Account Journal)
+---
 
-Goal: Know what changed.
+### User Experience
 
-## Snapshots
-- [ ] Every analysis saves to history
-- [ ] followers.json snapshot
-- [ ] following.json snapshot
-- [ ] date
+- [ ] Keyboard Shortcuts
+- [ ] Command Palette (Ctrl/Cmd + K)
+- [ ] Context Menu
+- [ ] Table View
+- [ ] Card View
+- [ ] Compact View
+- [ ] Density Settings
+- [ ] Theme Settings
 
-## Detect Changes
-- [ ] New followers
-- [ ] Lost followers
-- [ ] New following
-- [ ] Unfollowed by me
-- [ ] Followed me back
-- [ ] Became mutual
-- [ ] No longer mutual
+---
 
-## Timeline
-- [ ] Today summary (+15 Followers, -2 Lost, +5 Following)
-- [ ] Historical History (July 1, July 2, etc.)
+## Professional Dashboard
+
+### Hero Card
+
+Replace empty Follow Back Rate section with:
+
+- [ ] Account Health
+- [ ] Follow Back %
+- [ ] Trend since last scan
+- [ ] Mutual summary
+- [ ] AI summary placeholder
+
+---
+
+### Overview Cards
+
+- [ ] Followers
+- [ ] Following
+- [ ] Mutual
+- [ ] Don't Follow Back
+- [ ] I Don't Follow Back
+- [ ] Journal
+
+---
+
+# 🚀 Phase 2 — Account Journal (v1.1)
+
+> **Goal:** Become a timeline instead of a snapshot.
+
+## Snapshot Engine
+
+- [ ] Save every analysis
+- [ ] Store followers snapshot
+- [ ] Store following snapshot
+- [ ] Timestamp
+- [ ] Snapshot versioning
+- [ ] Snapshot cleanup policy
+
+---
+
+## Relationship Detection
+
+- [ ] New Followers
+- [ ] Lost Followers
+- [ ] New Following
+- [ ] Unfollowed by Me
+- [ ] Followed Me Back
+- [ ] Became Mutual
+- [ ] Lost Mutual
+- [ ] Username Changes
+- [ ] Profile Changes (name/avatar/private)
+
+---
+
+## Journal
+
+- [ ] Timeline
+- [ ] Daily Summary
+- [ ] Weekly Summary
+- [ ] Monthly Summary
+
+---
 
 ## Charts
-- [ ] Growth graph
-- [ ] Following graph
-- [ ] Mutual graph
 
-# 🚀 Phase 3 — Dashboard
-- [ ] Overview Cards (Followers, Following, Mutual, Follow Back %, Growth, Lost)
-- [ ] Insights (Biggest gain, Biggest loss, Verified %, Private %, Business %, Creator %, Average follow ratio)
-- [ ] Charts (Pie, Line, Area, Weekly trends, Monthly trends)
+- [ ] Growth Chart
+- [ ] Following Chart
+- [ ] Mutual Chart
+- [ ] Follow Back Trend
+- [ ] Growth Heatmap
 
-# 🚀 Phase 4 — User Intelligence
-- [ ] Rich Profile Panel (Avatar, Followers, Following, Posts, Bio, Website, Category, Verified, Business, Private)
-- [ ] Additional Intel (Follow ratio, Mutual friends, Engagement score, Last seen in scan, First seen in scan)
-- [ ] Badges (Creator, Brand, Celebrity, Business, Friend, New, Lost, Mutual)
+---
 
-# 🚀 Phase 5 — Organization
-- [ ] Favorites (⭐)
-- [ ] Notes (Potential Client, Needs follow-up)
-- [ ] Labels (Friends, Clients, Family, Brands, Leads, Influencers)
-- [ ] Collections (Photography, Gaming, Tech, Food)
-- [ ] Ignore / Hide forever
+# 🚀 Phase 3 — Analytics Dashboard (v1.2)
+
+> **Goal:** Explain the account, not just list numbers.
+
+## Overview
+
+- [ ] Follow Back Rate
+- [ ] Account Health Score
+- [ ] Growth Score
+- [ ] Relationship Score
+
+---
+
+## Insights
+
+- [ ] Biggest Gain
+- [ ] Biggest Loss
+- [ ] Verified %
+- [ ] Private %
+- [ ] Business %
+- [ ] Creator %
+- [ ] Average Follow Ratio
+- [ ] Followers vs Following
+- [ ] Growth Trends
+
+---
+
+## Charts
+
+- [ ] Line Charts
+- [ ] Pie Charts
+- [ ] Area Charts
+- [ ] Weekly Trends
+- [ ] Monthly Trends
+- [ ] Distribution Charts
+- [ ] Relationship Breakdown
+
+---
+
+# 🚀 Phase 4 — User Intelligence (v1.3)
+
+## Rich Profile Panel
+
+- [ ] Bio
+- [ ] Website
+- [ ] Posts
+- [ ] Followers
+- [ ] Following
+- [ ] Category
+- [ ] Verified
+- [ ] Business
+- [ ] Private
+- [ ] External Links
+
+---
+
+## User Insights
+
+- [ ] Follow Ratio
+- [ ] Mutual Friends
+- [ ] First Seen
+- [ ] Last Seen
+- [ ] Relationship Timeline
+- [ ] Username History
+- [ ] Avatar History
+
+---
+
+## Badges
+
+- [ ] Creator
+- [ ] Brand
+- [ ] Celebrity
+- [ ] Business
+- [ ] Friend
+- [ ] New
+- [ ] Lost
+- [ ] Mutual
+- [ ] Favorite
+- [ ] VIP
+
+---
+
+# 🚀 Phase 5 — Organization (v1.4)
+
+## Personal CRM
+
+- [ ] Favorites
+- [ ] Notes
+- [ ] Labels
+- [ ] Collections
+- [ ] Ignore List
 - [ ] Archive
 
-# 🚀 Phase 6 — Advanced Filters
-- [ ] Filter Builder (Followers >, Following <, Verified, Business, Mutual)
-- [ ] Boolean logic (Verified AND Business AND Followers > 5000)
+---
+
+## Smart Organization
+
+- [ ] Recently Viewed
+- [ ] Recently Changed
+- [ ] Recently Added
+- [ ] Recently Lost
+
+---
+
+# 🚀 Phase 6 — Filters & Bulk Actions (v1.5)
+
+## Advanced Filters
+
+- [ ] Filter Builder
+- [ ] Boolean Logic
 - [ ] Saved Filters
+- [ ] Quick Filters
+- [ ] Smart Filters
 
-# 🚀 Phase 7 — Bulk Actions
-- [ ] Multi-Select Checkboxes
-- [ ] Bulk Copy / Export
-- [ ] Bulk Label / Collection / Favorite
-- [ ] Open Profiles (up to 20 tabs)
+Examples:
 
-# 🚀 Phase 8 — Export
-- [ ] Formats: CSV, JSON, TXT, Markdown, Excel, PDF
-- [ ] Reports (Weekly, Monthly)
-- [ ] Export dashboard as Image
+- Doesn't follow back
+- Verified creators
+- Private accounts
+- Businesses
+- New followers
+- Lost followers
 
-# 🚀 Phase 9 — AI
-- [ ] AI Summary ("You gained 25 followers, lost 8. Most growth happened Friday.")
-- [ ] AI Suggestions ("These 250 accounts never followed back.")
-- [ ] AI Categories (Automatically classify: Developer, Creator, Travel, etc.)
-- [ ] AI Notes (Likely Brand, Likely Client)
-- [ ] AI Insights ("85% of your following are creators.")
+---
 
-# 🚀 Phase 10 — Notifications
-- [ ] Daily reminder
-- [ ] Weekly report
-- [ ] Monthly report
-- [ ] Analysis complete
-- [ ] Growth milestones
+## Bulk Actions
 
-# 🚀 Phase 11 — Extension Features
-- [ ] Chrome Sync (Settings sync)
-- [ ] Backup & Restore (Export/Import DB)
-- [ ] Multiple accounts support
-- [ ] Dark/Light & Theme colors
+- [ ] Multi Select
+- [ ] Copy
+- [ ] Export
+- [ ] Favorite
+- [ ] Label
+- [ ] Ignore
+- [ ] Open Profiles
+- [ ] Remove Labels
 
-# 🚀 Phase 12 — Performance & Advanced
-- [ ] Worker CSV export
-- [ ] IndexedDB optimization / Compression
-- [ ] Avatar cache
-- [ ] Incremental rendering
-- [ ] Debounced search
-- [ ] Object pooling
+---
 
-# 🚀 Phase 13 — Chrome Store
-- [ ] Welcome wizard / Onboarding / Tutorial
+# 🚀 Phase 7 — Export & Reports (v1.6)
+
+## Export
+
+- [ ] CSV
+- [ ] JSON
+- [ ] TXT
+- [ ] Markdown
+- [ ] Excel
+- [ ] PDF
+
+---
+
+## Reports
+
+- [ ] Weekly
+- [ ] Monthly
+- [ ] Full Analysis Report
+- [ ] Dashboard Image
+- [ ] Printable Report
+
+---
+
+# 🚀 Phase 8 — AI (v2.0)
+
+## AI Summary
+
+- [ ] Weekly Summary
+- [ ] Monthly Summary
+- [ ] Growth Summary
+
+---
+
+## AI Recommendations
+
+- [ ] Follow Suggestions
+- [ ] Unfollow Suggestions
+- [ ] Relationship Insights
+- [ ] Growth Opportunities
+
+---
+
+## AI Classification
+
+Automatically classify
+
+- [ ] Developer
+- [ ] Creator
+- [ ] Business
+- [ ] Brand
+- [ ] Travel
+- [ ] Food
+- [ ] Fashion
+- [ ] Gaming
+
+---
+
+## AI Insights
+
+- [ ] Audience Breakdown
+- [ ] Relationship Health
+- [ ] Growth Predictions
+- [ ] Trends
+- [ ] Interesting Patterns
+
+---
+
+# 🚀 Phase 9 — Notifications
+
+- [ ] Analysis Complete
+- [ ] Daily Reminder
+- [ ] Weekly Digest
+- [ ] Monthly Digest
+- [ ] Growth Milestones
+- [ ] New Followers Since Last Scan
+
+---
+
+# 🚀 Phase 10 — Extension Platform
+
+## Sync
+
+- [ ] Chrome Sync
+- [ ] Settings Sync
+- [ ] Backup
+- [ ] Restore
+
+---
+
+## Multi Account
+
+- [ ] Multiple Accounts
+- [ ] Quick Switch
+- [ ] Separate History
+- [ ] Cross Comparison (future)
+
+---
+
+## Personalization
+
+- [ ] Themes
+- [ ] Accent Colors
+- [ ] Density
+- [ ] Layout Preferences
+
+---
+
+# 🚀 Phase 11 — Chrome Web Store
+
+## Product
+
+- [ ] Welcome Wizard
+- [ ] Interactive Onboarding
+- [ ] First Analysis Guide
 - [ ] Changelog
-- [ ] Rate extension popup
-- [ ] Feedback / FAQ / Privacy page / Documentation
-- [ ] Website / GitHub
+- [ ] Feedback
+- [ ] FAQ
+- [ ] Documentation
+- [ ] Privacy Policy
+- [ ] Terms
+- [ ] Website
+- [ ] GitHub
+- [ ] In-app "What's New"
+
+---
+
+# ⭐ Future (v3)
+
+## Social CRM
+
+- [ ] Contact Management
+- [ ] Follow-up Reminders
+- [ ] Relationship Notes
+- [ ] Tags
+- [ ] Interaction History
+
+---
+
+## Team Features
+
+- [ ] Shared Workspaces
+- [ ] Shared Labels
+- [ ] Shared Notes
+
+---
+
+## Advanced Analytics
+
+- [ ] Long-term Trends
+- [ ] Year-over-Year Growth
+- [ ] Seasonal Insights
+- [ ] Custom Dashboards
+
+---
