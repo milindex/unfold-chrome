@@ -5,6 +5,26 @@ All notable changes to the Unfold extension will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.5] - 2026-07-04
+
+### Added
+- **Command Palette Search**: The `Ctrl+K` command palette now dynamically searches commands (Settings, Run Analysis, etc.) and seamlessly searches globally for any user in your followers or following lists.
+- **Custom Scrollbar**: Replaced default OS scrollbars with a sleek, custom transparent scrollbar to match the native UI aesthetic.
+
+### Fixed
+- **Parallel Fetch UI**: Corrected the footer progress bar text to properly display both Follower and Following progress percentages dynamically when `parallelLists` is active.
+- **Footer Overflow**: Prevented the progress bar text from overflowing out of the 60px footer container.
+- **Timestamp Display**: Fixed the footer "Last activity" timestamp to correctly pull from the `analyzedAt` property on idle states.
+- **Layout Consistency**: Hardcoded the sidebars, header, and footer layout heights to maintain pixel-perfect alignment.
+
+## [2.0.4] - 2026-07-04
+
+### Added
+- **Custom Dropdowns**: Replaced native `<select>` elements with a highly-styled, custom div-based dropdown component for better aesthetics and UI consistency.
+- **Footer Status Bar**: Moved the background analysis progress indicator out of a blocking modal into an elegant footer status bar, allowing users to browse cached data while updates run.
+- **Progress ETA**: Added live ETA estimation for list fetching during background analysis.
+- **Stage Tracking**: Defined detailed background analysis stages (Fetching Followers, Fetching Following, Computing) for better user feedback.
+
 ## [2.0.3] - 2026-07-04
 
 ### Documentation

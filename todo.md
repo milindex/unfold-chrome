@@ -70,7 +70,7 @@
 
 ### User Experience
 
-- [ ] Keyboard Shortcuts
+- [x] Keyboard Shortcuts
 - [x] Command Palette (Ctrl/Cmd + K)
 - [ ] Context Menu
 - [ ] Table View
