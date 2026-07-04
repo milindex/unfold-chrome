@@ -1,0 +1,29 @@
+# Changelog
+
+All notable changes to the Unfold extension will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [1.0.0] - 2026-07-04
+
+### Added
+- **Core Analytics**: Complete support for extracting Followers, Following, Mutual, Doesn't Follow Back, and I Don't Follow Back.
+- **Service Worker Architecture**: Migrated heavy API fetching and analysis into a background Service Worker to keep the Instagram UI fast and responsive.
+- **Cross-Context Messaging**: Seamless bridge between the active Instagram tab and the background worker using `chrome.tabs.sendMessage`.
+- **IndexedDB Caching**: Persist follower data locally across origins using isolated Extension IndexedDB storage, with on-demand retrieval for the Content Script.
+- **Virtual Scrolling Engine**: Instantly render lists of 100,000+ users at a steady 60 FPS without DOM bloat. 
+- **Rich Profile Expansion**: Click on any user's info button to seamlessly fetch their post count, biography, business category, and website.
+- **Incremental Fetching**: Intelligent rate-limit pacing and automatic resume for massive follower lists.
+- **CSV Export**: Export any list (or all lists) directly to CSV.
+- **Polished UI**: Dark-mode modal with beautiful glassmorphism tabs, live progress indicators, and skeleton loaders.
+
+### Fixed
+- Fixed bug where cached data was written to the Extension origin but the Content Script tried to read from the Instagram origin.
+- Fixed UI layout bugs where the `(i)` button was too far from the username.
+- Fixed an issue with `window.indexedDB` failing inside the background worker by migrating to `globalThis.indexedDB`.
+- Fixed memory leaks caused by rendering thousands of rows in the DOM simultaneously.
+
+### Security & Privacy
+- **100% Local**: All analysis stays on the local machine. No data is sent to external servers.
+- **Read-Only API**: Unfold only reads Instagram's native internal API without taking any write actions.
