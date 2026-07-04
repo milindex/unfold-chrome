@@ -215,42 +215,43 @@ console.log('##%UNFOLD loaded: ui.js');
     showToast(`Exported ${list.length} rows`);
   }
 
-  function exportFullReportCsv() {
-    if (!state.result) return;
-    const { followers, followings, counts } = state.result;
-    const headers = "category,username,full_name,id,profile_url,is_verified,is_private";
-
+  function getListByCategory(tab) {
+    if (!state.result) return [];
+    const { followers, followings } = state.result;
     const followerSet = new Set();
     const followingSet = new Set();
     for (let i = 0; i < followers.length; i++) followerSet.add(followers[i].username);
     for (let i = 0; i < followings.length; i++) followingSet.add(followings[i].username);
 
-    function getList(tab) {
-      if (tab === "followers") return followers;
-      if (tab === "followings") return followings;
-      const list = [];
-      if (tab === "mutual") {
-        for (let i = 0; i < followings.length; i++) {
-          if (followerSet.has(followings[i].username)) list.push(followings[i]);
-        }
-      } else if (tab === "dontFollowMeBack") {
-        for (let i = 0; i < followings.length; i++) {
-          if (!followerSet.has(followings[i].username)) list.push(followings[i]);
-        }
-      } else if (tab === "iDontFollowBack") {
-        for (let i = 0; i < followers.length; i++) {
-          if (!followingSet.has(followers[i].username)) list.push(followers[i]);
-        }
+    if (tab === "followers") return followers;
+    if (tab === "followings") return followings;
+    const list = [];
+    if (tab === "mutual") {
+      for (let i = 0; i < followings.length; i++) {
+        if (followerSet.has(followings[i].username)) list.push(followings[i]);
       }
-      return list;
+    } else if (tab === "dontFollowMeBack") {
+      for (let i = 0; i < followings.length; i++) {
+        if (!followerSet.has(followings[i].username)) list.push(followings[i]);
+      }
+    } else if (tab === "iDontFollowBack") {
+      for (let i = 0; i < followers.length; i++) {
+        if (!followingSet.has(followers[i].username)) list.push(followers[i]);
+      }
     }
+    return list;
+  }
+
+  function exportFullReportCsv() {
+    if (!state.result) return;
+    const headers = "category,username,full_name,id,profile_url,is_verified,is_private";
 
     const sections = [
-      ["followers", getList("followers")],
-      ["following", getList("followings")],
-      ["dont_follow_back", getList("dontFollowMeBack")],
-      ["i_dont_follow_back", getList("iDontFollowBack")],
-      ["mutual", getList("mutual")],
+      ["followers", getListByCategory("followers")],
+      ["following", getListByCategory("followings")],
+      ["dont_follow_back", getListByCategory("dontFollowMeBack")],
+      ["i_dont_follow_back", getListByCategory("iDontFollowBack")],
+      ["mutual", getListByCategory("mutual")],
     ];
     const rows = [];
     for (const [cat, users] of sections) rows.push(...usersToCsvRows(users, cat));
@@ -348,6 +349,20 @@ console.log('##%UNFOLD loaded: ui.js');
         case "csv-all":
           exportFullReportCsv();
           break;
+        case "csv-download": {
+          const select = document.getElementById("igsa-export-type");
+          const type = select ? select.value : "all";
+          if (type === "all") {
+            exportFullReportCsv();
+          } else {
+            const list = getListByCategory(type);
+            const headers = "category,username,full_name,id,profile_url,is_verified,is_private";
+            const filename = `instagram-${TAB_LABELS[type]}-${state.result.account.username}.csv`;
+            downloadCsv(filename, [headers, ...usersToCsvRows(list, TAB_LABELS[type])].join("\n"));
+            showToast(`Exported ${list.length} rows`);
+          }
+          break;
+        }
         case "clear-cache":
           (async () => {
             await clearStorage();
@@ -420,14 +435,14 @@ console.log('##%UNFOLD loaded: ui.js');
 
     _headerActions.innerHTML = `
       ${!notMain && state.result
-        ? `<button type="button" class="igsa-icon-btn" data-action="reanalyze" title="Re-analyze">↻</button>`
+        ? `<button type="button" class="igsa-btn igsa-btn--primary" data-action="reanalyze" style="padding: 8px 12px;">Re-analyze</button>`
         : ""}
       ${!notMain && state.result
-        ? `<button type="button" class="igsa-icon-btn" data-action="exports" title="Exports">📦</button>`
+        ? `<button type="button" class="igsa-btn igsa-btn--ghost" data-action="exports" style="padding: 8px 12px;">Exports</button>`
         : ""}
       ${!notMain
-        ? `<button type="button" class="igsa-icon-btn" data-action="settings" title="Settings">⚙</button>`
-        : `<button type="button" class="igsa-icon-btn" data-action="back" title="Back">←</button>`}
+        ? `<button type="button" class="igsa-btn igsa-btn--ghost" data-action="settings" style="padding: 8px 12px;">Settings</button>`
+        : `<button type="button" class="igsa-btn igsa-btn--ghost" data-action="back" style="padding: 8px 12px;">← Back</button>`}
       <button type="button" class="igsa-icon-btn" data-action="close" title="Close">✕</button>`;
 
     // Update body
@@ -472,9 +487,11 @@ console.log('##%UNFOLD loaded: ui.js');
     invalidateFilterCache();
     ensureModalSkeleton();
     updateModalContent();
+    document.body.style.overflow = "hidden";
   }
 
   function closeModal() {
+    document.body.style.overflow = "";
     if (state.loading && !state.bgRunning) {
       state.bgRunning = true;
       setBgBadge(true);
@@ -794,9 +811,18 @@ console.log('##%UNFOLD loaded: ui.js');
       <div class="igsa-settings">
         <h3>Export Data</h3>
         <p style="color:var(--igsa-muted);margin-bottom:12px;font-size:13px;">Download your analysis as a spreadsheet.</p>
-        <button type="button" class="igsa-btn igsa-btn--primary" data-action="csv-list" style="margin-bottom:8px">Export Current List (CSV)</button>
-        <br>
-        <button type="button" class="igsa-btn igsa-btn--primary" data-action="csv-all">Export All Data (CSV)</button>
+        <label class="igsa-field">
+          <span>Select list to export</span>
+          <select id="igsa-export-type" class="igsa-input" style="padding: 10px;">
+            <option value="all">All Data (Combined)</option>
+            <option value="followers">Followers List</option>
+            <option value="followings">Following List</option>
+            <option value="dontFollowMeBack">Don't Follow Me Back</option>
+            <option value="iDontFollowBack">I Don't Follow Back</option>
+            <option value="mutual">Mutual Followers</option>
+          </select>
+        </label>
+        <button type="button" class="igsa-btn igsa-btn--primary" data-action="csv-download" style="margin-top:16px;">Download CSV</button>
       </div>`;
   }
 
