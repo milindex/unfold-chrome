@@ -325,6 +325,9 @@ console.log('##%UNFOLD loaded: ui.js');
         case "settings":
           switchPanel("settings", true);
           break;
+        case "exports":
+          switchPanel("exports", true);
+          break;
         case "back":
           switchPanel("main", true);
           break;
@@ -402,11 +405,13 @@ console.log('##%UNFOLD loaded: ui.js');
     }
 
     const isSettings = state.panel === "settings";
+    const isExports = state.panel === "exports";
+    const notMain = isSettings || isExports;
     const accountLabel = state.result?.account?.username || state.account?.username || "";
 
     // Update header
-    _headerH2.textContent = isSettings ? "Settings" : state.bgRunning ? "Analyzing…" : "Unfold";
-    if (!isSettings && accountLabel) {
+    _headerH2.textContent = isSettings ? "Settings" : isExports ? "Exports" : state.bgRunning ? "Analyzing…" : "Unfold";
+    if (!notMain && accountLabel) {
       _headerSub.textContent = `@${accountLabel}`;
       _headerSub.hidden = false;
     } else {
@@ -414,19 +419,29 @@ console.log('##%UNFOLD loaded: ui.js');
     }
 
     _headerActions.innerHTML = `
-      ${!isSettings
+      ${!notMain && state.result
+        ? `<button type="button" class="igsa-icon-btn" data-action="reanalyze" title="Re-analyze">↻</button>`
+        : ""}
+      ${!notMain && state.result
+        ? `<button type="button" class="igsa-icon-btn" data-action="exports" title="Exports">📦</button>`
+        : ""}
+      ${!notMain
         ? `<button type="button" class="igsa-icon-btn" data-action="settings" title="Settings">⚙</button>`
         : `<button type="button" class="igsa-icon-btn" data-action="back" title="Back">←</button>`}
       <button type="button" class="igsa-icon-btn" data-action="close" title="Close">✕</button>`;
 
     // Update body
-    const bodyHtml = isSettings ? renderSettings() : renderMainBody();
+    let bodyHtml = "";
+    if (state.panel === "settings") bodyHtml = renderSettings();
+    else if (state.panel === "exports") bodyHtml = renderExports();
+    else bodyHtml = renderMainBody();
+
     if (_bodyEl.innerHTML !== bodyHtml) {
       _bodyEl.innerHTML = bodyHtml;
     }
 
     // Update modal classes
-    _modalEl.classList.toggle("igsa-modal--settings", isSettings);
+    _modalEl.classList.toggle("igsa-modal--settings", notMain);
     _modalEl.classList.toggle("igsa-modal--bg", state.bgRunning);
 
     // Background notice
@@ -521,6 +536,13 @@ console.log('##%UNFOLD loaded: ui.js');
 
   const ROW_HEIGHT = 62;
 
+  function renderJournal() {
+    return `<div class="igsa-empty">
+      <h3 style="margin-bottom:8px">Account Journal</h3>
+      <p style="color:var(--igsa-muted);max-width:320px;margin:0 auto;line-height:1.5;font-size:13px">Run your first scan to establish a baseline. When you scan again in the future, Unfold will compare the results and show you exactly who unfollowed you, who you gained, and who you followed.</p>
+    </div>`;
+  }
+
   function renderUserList() {
     if (state.activeTab === "overview") return renderOverview();
     if (state.activeTab === "journal") return renderJournal();
@@ -562,8 +584,12 @@ console.log('##%UNFOLD loaded: ui.js');
   }
 
   function renderProfileExpandHtml(data) {
-    const ratio = data.followingCount > 0
-      ? (data.followerCount / data.followingCount).toFixed(2) : "–";
+    let ratioHtml = "–";
+    if (data.followingCount > 0) {
+      const pct = Math.round((data.followerCount / data.followingCount) * 100);
+      const color = pct >= 100 ? "#4ade80" : "#f87171";
+      ratioHtml = `<span style="color:${color};font-weight:bold">${pct}%</span>`;
+    }
     
     let html = `
       <div class="igsa-user__stats-row">
@@ -573,7 +599,7 @@ console.log('##%UNFOLD loaded: ui.js');
         <span class="igsa-divider">·</span>
         <span><b>${formatNumber(data.postCount)}</b> posts</span>
         <span class="igsa-divider">·</span>
-        <span>Ratio: ${ratio}</span>
+        <span>Ratio: ${ratioHtml}</span>
       </div>`;
 
     if (data.biography || data.category || data.externalUrl) {
@@ -631,24 +657,7 @@ console.log('##%UNFOLD loaded: ui.js');
     }
   }
 
-  function renderProfileExpand(row, data) {
-    row.classList.remove("is-loading");
-    row.classList.add("is-expanded");
-    const existing = row.nextElementSibling;
-    if (existing?.classList.contains("igsa-user__expand")) existing.remove();
-    const div = document.createElement("div");
-    div.className = "igsa-user__expand";
-    const ratio = data.followingCount > 0
-      ? (data.followerCount / data.followingCount).toFixed(2)
-      : "–";
-    div.innerHTML =
-      `<span>${formatNumber(data.followerCount)} followers</span>` +
-      `<span class="igsa-divider">·</span>` +
-      `<span>${formatNumber(data.followingCount)} following</span>` +
-      `<span class="igsa-divider">·</span>` +
-      `<span>Ratio ${ratio}</span>`;
-    row.after(div);
-  }
+
 
   function renderLoading() {
     const pct = computeOverallPercent();
@@ -721,20 +730,7 @@ console.log('##%UNFOLD loaded: ui.js');
       </div>`;
   }
 
-  function renderUserList() {
-    if (state.activeTab === "overview") return renderOverview();
-    const list = getActiveList();
-    if (!list.length) return `<div class="igsa-empty">No users found.</div>`;
 
-    const limit = Math.min(list.length, state.renderLimit);
-    const html = new Array(limit);
-    for (let i = 0; i < limit; i++) html[i] = renderUserRow(list[i]);
-    const remaining = list.length - limit;
-
-    return `
-      <div class="igsa-users">${html.join("")}</div>
-      ${remaining > 0 ? `<button type="button" class="igsa-btn igsa-btn--ghost igsa-load-more" data-action="load-more">Load ${formatNumber(Math.min(getRuntimeConfig().listChunk, remaining))} more · ${formatNumber(remaining)} left</button>` : ""}`;
-  }
 
   // ─── Custom Dropdown ───────────────────────────────────────────────────────
 
@@ -792,6 +788,17 @@ console.log('##%UNFOLD loaded: ui.js');
   }
 
   // ─── Settings ──────────────────────────────────────────────────────────────
+
+  function renderExports() {
+    return `
+      <div class="igsa-settings">
+        <h3>Export Data</h3>
+        <p style="color:var(--igsa-muted);margin-bottom:12px;font-size:13px;">Download your analysis as a spreadsheet.</p>
+        <button type="button" class="igsa-btn igsa-btn--primary" data-action="csv-list" style="margin-bottom:8px">Export Current List (CSV)</button>
+        <br>
+        <button type="button" class="igsa-btn igsa-btn--primary" data-action="csv-all">Export All Data (CSV)</button>
+      </div>`;
+  }
 
   function renderSettings() {
     const s = state.settings;
@@ -887,15 +894,10 @@ console.log('##%UNFOLD loaded: ui.js');
 
     bodyParts.push(renderStatCards());
 
-    const cached = null;
-    bodyParts.push(`<div class="igsa-cache-banner"><span>Last analyzed: ${new Date(state.result.analyzedAt).toLocaleString()}${isLarge ? ' · large dataset' : ''}</span><button type="button" class="igsa-btn igsa-btn--primary igsa-btn--sm" data-action="reanalyze">Re-analyze</button></div>`);
-
     bodyParts.push(`<div class="igsa-toolbar">
       <input type="search" class="igsa-input" placeholder="Search users…" value="${esc(state.search)}" data-action="search" ${state.activeTab === "overview" ? "disabled" : ""} />
       <div class="igsa-toolbar__actions">
         <button type="button" class="igsa-btn" data-action="copy" ${state.activeTab === "overview" ? "disabled" : ""}>Copy</button>
-        <button type="button" class="igsa-btn" data-action="csv-list" ${state.activeTab === "overview" ? "disabled" : ""}>CSV</button>
-        <button type="button" class="igsa-btn" data-action="csv-all">Export all</button>
       </div>
     </div>`);
 
@@ -1331,7 +1333,7 @@ console.log('##%UNFOLD loaded: ui.js');
 
       #${ROOT_ID} .igsa-modal__head {
         display: flex; justify-content: space-between; gap: 12px;
-        padding: 60px 20px 12px; border-bottom: 1px solid var(--igsa-border);
+        padding: 24px 20px 12px; border-bottom: 1px solid var(--igsa-border);
       }
       #${ROOT_ID} .igsa-eyebrow { margin: 0 0 2px; font-size: 11px; text-transform: uppercase; letter-spacing: .14em; color: var(--igsa-muted); }
       #${ROOT_ID} h2 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -.02em; }
@@ -1414,13 +1416,13 @@ console.log('##%UNFOLD loaded: ui.js');
 
       #${ROOT_ID} .igsa-stats {
         display: grid; grid-template-columns: repeat(auto-fit, minmax(108px, 1fr));
-        gap: 10px; margin-bottom: 14px;
+        gap: 6px; margin-bottom: 8px;
       }
       #${ROOT_ID} .igsa-stat {
         all: unset; box-sizing: border-box; cursor: pointer;
-        padding: 14px 12px; border-radius: 16px;
+        padding: 10px 8px; border-radius: 16px;
         background: var(--igsa-surface-2); border: 1px solid var(--igsa-border);
-        display: flex; flex-direction: column; gap: 6px;
+        display: flex; flex-direction: column; gap: 4px;
         transition: transform .2s var(--igsa-ease), border-color .2s var(--igsa-ease), background .2s var(--igsa-ease);
       }
       #${ROOT_ID} .igsa-stat:hover { transform: translateY(-2px); border-color: rgba(255,255,255,.16); }

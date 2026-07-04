@@ -5,8 +5,16 @@ All notable changes to the Unfold extension will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [1.1.0] - 2026-07-04
+## [1.2.0] - 2026-07-04
 
+### Changed
+- **UI/UX Optimization**: Reduced the vertical footprint of the header and statistic cards, allowing the interface to fit comfortably in smaller windows.
+- **Ratio Display**: The follower/following ratio is now styled beautifully as a percentage directly in the user card (green for positive, red for negative).
+- **Exports Panel**: Moved all CSV data export functionality into a dedicated Exports panel (accessible from the header).
+- **Empty States**: Added a detailed "How it works" empty state message to the Account Journal to better explain its functionality to first-time users.
+- **Bug Fixes**: Resolved layout duplication issues and fixed a syntax bug in the virtual scrolling implementation.
+
+## [1.1.0] - 2026-07-04
 ### Added
 - **Account Journal**: A brand new "Journal" tab that acts as a time machine for your account.
 - **Diffing Engine**: Unfold now compares your newest scan with your previous scan and calculates the exact changes.
