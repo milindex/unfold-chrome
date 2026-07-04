@@ -143,9 +143,30 @@ console.log('##%UNFOLD loaded: state.js');
     await dbSet(key, data);
   }
 
+  async function getHistory(username) {
+    if (typeof window !== 'undefined') {
+      return new Promise(res => chrome.runtime.sendMessage({ type: "GET_HISTORY", username }, res));
+    }
+    try {
+      const data = await dbGet(`history_${username}`);
+      return data || [];
+    } catch {
+      return [];
+    }
+  }
+
+  async function appendHistory(username, diffPayload) {
+    if (typeof window !== 'undefined') return;
+    const key = `history_${username}`;
+    const history = (await dbGet(key)) || [];
+    history.push(diffPayload);
+    await dbSet(key, history);
+  }
+
   async function clearStorage() {
     if (typeof window !== 'undefined') {
       return new Promise(res => chrome.runtime.sendMessage({ type: "CLEAR_CACHE", username: state.account?.username }, res));
     }
     await dbDelete(`analysis_${state.account?.username || ""}`);
+    await dbDelete(`history_${state.account?.username || ""}`);
   }

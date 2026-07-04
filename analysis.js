@@ -206,6 +206,20 @@ console.log('##%UNFOLD loaded: analysis.js');
         if (state.modalRefs?.fillEl) state.modalRefs.fillEl.style.width = `${pct}%`;
       });
 
+      function computeDiff(oldFollowers, oldFollowing, newFollowers, newFollowing) {
+        const oldFw = new Set(oldFollowers.map(u => u.username));
+        const oldFg = new Set(oldFollowing.map(u => u.username));
+        const newFw = new Set(newFollowers.map(u => u.username));
+        const newFg = new Set(newFollowing.map(u => u.username));
+
+        return {
+          gainedFollowers: newFollowers.filter(u => !oldFw.has(u.username)),
+          lostFollowers: oldFollowers.filter(u => !newFw.has(u.username)),
+          gainedFollowing: newFollowing.filter(u => !oldFg.has(u.username)),
+          lostFollowing: oldFollowing.filter(u => !newFg.has(u.username)),
+        };
+      }
+
       const result = {
         account: { username: account.username, userId: account.userId },
         followers,
@@ -216,6 +230,8 @@ console.log('##%UNFOLD loaded: analysis.js');
 
       state.result = result;
       state.fromCache = false;
+
+      const oldCache = await getCachedAnalysis(account.username);
 
       const cachePayload = {
         version: CACHE_VERSION,
@@ -228,6 +244,17 @@ console.log('##%UNFOLD loaded: analysis.js');
         incremental: true,
       };
       await saveCachedAnalysis(account.username, cachePayload);
+
+      if (oldCache && oldCache.followers && oldCache.followings) {
+        const diff = computeDiff(oldCache.followers, oldCache.followings, followers, followings);
+        const hasChanges = diff.gainedFollowers.length || diff.lostFollowers.length || diff.gainedFollowing.length || diff.lostFollowing.length;
+        if (hasChanges) {
+          await appendHistory(account.username, {
+            timestamp: cachePayload.analyzedAt,
+            diff,
+          });
+        }
+      }
 
       clearNotices();
 

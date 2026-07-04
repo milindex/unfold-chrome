@@ -58,6 +58,10 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     getCachedAnalysis(msg.username).then(sendResponse);
     return true; // keep channel open for async
   }
+  if (msg.type === "GET_HISTORY") {
+    getHistory(msg.username).then(sendResponse);
+    return true;
+  }
   if (msg.type === "CLEAR_CACHE") {
     clearStorage().then(sendResponse);
     return true;

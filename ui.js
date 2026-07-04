@@ -523,6 +523,7 @@ console.log('##%UNFOLD loaded: ui.js');
 
   function renderUserList() {
     if (state.activeTab === "overview") return renderOverview();
+    if (state.activeTab === "journal") return renderJournal();
     const list = getActiveList();
     if (!list.length) return `<div class="igsa-empty">No users found.</div>`;
 
@@ -692,6 +693,7 @@ console.log('##%UNFOLD loaded: ui.js');
       { key: "dontFollowMeBack", label: "Don't follow back", value: counts.dontFollowMeBack, accent: "#fb923c" },
       { key: "iDontFollowBack", label: "You don't follow", value: counts.iDontFollowBack, accent: "#f87171" },
       { key: "mutual", label: "Mutual", value: counts.mutual, accent: "#4ade80" },
+      { key: "journal", label: "Journal", value: null, accent: "#fde047" },
     ];
 
     return `<div class="igsa-stats">${cards.map((c) => `
@@ -1622,6 +1624,26 @@ console.log('##%UNFOLD loaded: ui.js');
       #unfold-welcome__card::-webkit-scrollbar { width: 6px; }
       #unfold-welcome__card::-webkit-scrollbar-track { background: transparent; }
       #unfold-welcome__card::-webkit-scrollbar-thumb { background: rgba(255,255,255,.12); border-radius: 999px; }
+
+      /* Journal UI */
+      .igsa-journal-timeline { padding: 16px; }
+      .igsa-journal-entry { margin-bottom: 24px; padding-bottom: 24px; border-bottom: 1px solid var(--igsa-border); }
+      .igsa-journal-entry:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+      .igsa-journal-date { font-weight: 600; font-size: 15px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
+      .igsa-journal-changes { display: flex; flex-direction: column; gap: 16px; }
+      .igsa-journal-group-title { font-size: 13px; font-weight: 700; margin-bottom: 8px; text-transform: uppercase; letter-spacing: .05em; }
+      .igsa-text-green { color: #4ade80; }
+      .igsa-text-red { color: #f87171; }
+      .igsa-text-blue { color: #60a5fa; }
+      .igsa-text-orange { color: #fb923c; }
+      .igsa-journal-users { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px; }
+      .igsa-j-user { 
+        display: flex; align-items: center; gap: 8px; padding: 6px; 
+        background: rgba(255,255,255,.03); border-radius: 8px; text-decoration: none; color: var(--igsa-text); 
+        transition: background .2s; font-size: 13px; font-weight: 500;
+      }
+      .igsa-j-user:hover { background: rgba(255,255,255,.08); }
+      .igsa-j-user img { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; }
 
       /* Mobile: FAB text hidden */
       #${FAB_ID} .igsa-launcher__text { display: none; }
