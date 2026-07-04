@@ -950,10 +950,21 @@ console.log('##%UNFOLD loaded: ui.js');
   // ─── Event Binding ─────────────────────────────────────────────────────────
 
   function bindListEvents(root) {
-    root.querySelector('[data-action="load-more"]')?.addEventListener("click", () => {
-      state.renderLimit += getRuntimeConfig().listChunk;
-      updateListPanel();
-    });
+    if (!state.modalRefs?.listWrap) return;
+    state.modalRefs.listWrap.onscroll = (e) => {
+      state.scrollTop = e.target.scrollTop;
+      if (!state._scrollRAF) {
+        state._scrollRAF = requestAnimationFrame(() => {
+          state._scrollRAF = null;
+          const currentScroll = state.modalRefs.listWrap.scrollTop;
+          const diff = Math.abs(currentScroll - (state._lastRenderScroll || 0));
+          if (diff > 50) {
+            state._lastRenderScroll = currentScroll;
+            updateListPanel();
+          }
+        });
+      }
+    };
   }
 
   function switchPanel(panel, animate) {
@@ -1334,7 +1345,7 @@ console.log('##%UNFOLD loaded: ui.js');
       #${ROOT_ID} .igsa-icon-btn:hover { background: rgba(255,255,255,.08); }
       #${ROOT_ID} .igsa-icon-btn:active { transform: scale(.95); }
       #${ROOT_ID} .igsa-modal__body {
-        flex: 1; padding: 16px 20px 20px; overflow: auto;
+        flex: 1; padding: 16px 20px 20px; overflow: hidden;\n        display: flex; flex-direction: column;
         transition: opacity .18s var(--igsa-ease), transform .18s var(--igsa-ease);
       }
       #${ROOT_ID} .igsa-modal__body.is-exiting { opacity: 0; transform: translateX(-8px); }
@@ -1453,7 +1464,7 @@ console.log('##%UNFOLD loaded: ui.js');
 
       #${ROOT_ID} .igsa-list {
         border: 1px solid var(--igsa-border); border-radius: 16px; overflow: hidden;
-        max-height: 42vh; overflow-y: auto; background: rgba(0,0,0,.12);
+        flex: 1; overflow-y: auto; background: rgba(0,0,0,.12);
       }
       #${ROOT_ID} .igsa-list::-webkit-scrollbar { width: 6px; }
       #${ROOT_ID} .igsa-list::-webkit-scrollbar-track { background: transparent; }
