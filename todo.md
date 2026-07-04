@@ -47,11 +47,11 @@
 
 ### Visual Hierarchy ⭐
 
-- [ ] Redesign dashboard hierarchy
-- [ ] Reduce border density
+- [x] Redesign dashboard hierarchy
+- [x] Reduce border density
 - [ ] Improve spacing scale
 - [ ] Improve typography hierarchy
-- [ ] Compact statistic cards
+- [x] Compact statistic cards
 - [ ] Better responsive layout
 
 ---
@@ -63,7 +63,7 @@
 - [ ] Better loading states
 - [ ] Better animations
 - [ ] Count-up number animations
-- [ ] Hover micro-interactions
+- [x] Hover micro-interactions
 - [ ] Better tab transitions
 
 ---
@@ -71,7 +71,7 @@
 ### User Experience
 
 - [ ] Keyboard Shortcuts
-- [ ] Command Palette (Ctrl/Cmd + K)
+- [x] Command Palette (Ctrl/Cmd + K)
 - [ ] Context Menu
 - [ ] Table View
 - [ ] Card View
@@ -87,9 +87,9 @@
 
 Replace empty Follow Back Rate section with:
 
-- [ ] Account Health
-- [ ] Follow Back %
-- [ ] Trend since last scan
+- [x] Account Health
+- [x] Follow Back %
+- [x] Trend since last scan
 - [ ] Mutual summary
 - [ ] AI summary placeholder
 
@@ -97,12 +97,12 @@ Replace empty Follow Back Rate section with:
 
 ### Overview Cards
 
-- [ ] Followers
-- [ ] Following
-- [ ] Mutual
-- [ ] Don't Follow Back
-- [ ] I Don't Follow Back
-- [ ] Journal
+- [x] Followers
+- [x] Following
+- [x] Mutual
+- [x] Don't Follow Back
+- [x] I Don't Follow Back
+- [x] Journal
 
 ---
 
@@ -160,8 +160,8 @@ Replace empty Follow Back Rate section with:
 
 ## Overview
 
-- [ ] Follow Back Rate
-- [ ] Account Health Score
+- [x] Follow Back Rate
+- [x] Account Health Score
 - [ ] Growth Score
 - [ ] Relationship Score
 
