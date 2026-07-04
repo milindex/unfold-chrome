@@ -287,21 +287,46 @@ console.log('##%UNFOLD loaded: ui.js');
     root.innerHTML = `
       <div class="igsa-overlay" data-action="overlay">
         <div class="igsa-modal" role="dialog" aria-modal="true">
-          <header class="igsa-modal__head">
-            <div>
+          <aside class="igsa-sidebar">
+            <div class="igsa-sidebar__brand">
               <p class="igsa-eyebrow">Instagram</p>
-              <h2></h2>
+              <h2>Unfold</h2>
               <p class="igsa-sub" hidden></p>
             </div>
-            <div class="igsa-modal__actions"></div>
-          </header>
-          <div class="igsa-modal__body"></div>
+            <nav class="igsa-sidebar__nav">
+              <button class="igsa-nav-item is-active" data-action="tab" data-tab="overview">Overview</button>
+              <button class="igsa-nav-item" data-action="tab" data-tab="followers">Followers</button>
+              <button class="igsa-nav-item" data-action="tab" data-tab="followings">Following</button>
+              <button class="igsa-nav-item" data-action="tab" data-tab="mutual">Mutual</button>
+              <button class="igsa-nav-item" data-action="tab" data-tab="dontFollowMeBack">Don't Follow Back</button>
+              <button class="igsa-nav-item" data-action="tab" data-tab="iDontFollowBack">I Don't Follow Back</button>
+              <button class="igsa-nav-item" data-action="tab" data-tab="journal">Journal</button>
+            </nav>
+            <div class="igsa-sidebar__bottom">
+              <button class="igsa-nav-item" data-action="settings">Settings</button>
+            </div>
+          </aside>
+          
+          <main class="igsa-main">
+            <header class="igsa-main__head">
+              <h2 id="igsa-main-title">Overview</h2>
+              <div class="igsa-modal__actions"></div>
+            </header>
+            <div class="igsa-modal__body"></div>
+          </main>
+          
+          <div class="igsa-cmd-overlay" style="display:none;" data-action="cmd-bg">
+            <div class="igsa-cmd-palette">
+              <input type="text" class="igsa-cmd-input" placeholder="Search users or commands... ⌘K" />
+              <div class="igsa-cmd-results"></div>
+            </div>
+          </div>
         </div>
       </div>`;
 
     _overlayEl = root.querySelector(".igsa-overlay");
     _modalEl = root.querySelector(".igsa-modal");
-    _headerH2 = _modalEl.querySelector("h2");
+    _headerH2 = root.querySelector("#igsa-main-title");
     _headerSub = _modalEl.querySelector(".igsa-sub");
     _headerActions = _modalEl.querySelector(".igsa-modal__actions");
     _bodyEl = _modalEl.querySelector(".igsa-modal__body");
@@ -310,51 +335,48 @@ console.log('##%UNFOLD loaded: ui.js');
       if (_overlayEl) _overlayEl.classList.add("is-visible");
     });
 
-    // One persistent delegated handler for all [data-action] clicks
     _overlayEl.addEventListener("click", (e) => {
-      if (e.target === _overlayEl) {
+      if (e.target === _overlayEl || e.target.closest("[data-action='cmd-bg']")) {
         closeModal();
         return;
       }
+      
       const target = e.target.closest("[data-action]");
       if (!target) return;
+
       const action = target.dataset.action;
       switch (action) {
-        case "close":
-          closeModal();
-          break;
-        case "settings":
-          switchPanel("settings", true);
-          break;
-        case "exports":
-          switchPanel("exports", true);
-          break;
-        case "back":
-          switchPanel("main", true);
-          break;
-        case "analyze":
+        case "close": closeModal(); break;
+        case "settings": switchPanel("settings", true); break;
+        case "exports": switchPanel("exports", true); break;
+        case "back": switchPanel("main", true); break;
         case "reanalyze":
-        case "retry":
+          if (state.loading) return;
+          state.result = null;
+          state.renderLimit = getRuntimeConfig().listChunk;
+          updateModalContent();
           runAnalysis();
           break;
-        case "bg-run":
-          runAnalysisBg();
+        case "tab":
+          state.activeTab = target.dataset.tab;
+          state.panel = "main";
+          state.search = "";
+          state.renderLimit = getRuntimeConfig().listChunk;
+          invalidateFilterCache();
+          updateModalContent();
+          break;
+        case "load-more":
+          state.renderLimit += getRuntimeConfig().listChunk;
+          updateModalContent();
           break;
         case "copy":
           copyActiveList();
           break;
-        case "csv-list":
-          exportActiveListCsv();
-          break;
-        case "csv-all":
-          exportFullReportCsv();
-          break;
         case "csv-download": {
           const select = document.getElementById("igsa-export-type");
           const type = select ? select.value : "all";
-          if (type === "all") {
-            exportFullReportCsv();
-          } else {
+          if (type === "all") exportFullReportCsv();
+          else {
             const list = getListByCategory(type);
             const headers = "category,username,full_name,id,profile_url,is_verified,is_private";
             const filename = `instagram-${TAB_LABELS[type]}-${state.result.account.username}.csv`;
@@ -363,42 +385,42 @@ console.log('##%UNFOLD loaded: ui.js');
           }
           break;
         }
-        case "clear-cache":
-          (async () => {
-            await clearStorage();
-            state.result = null;
-            state.fromCache = false;
-            showToast("Saved data cleared");
-            state.panel = "main";
-            updateModalContent();
-          })();
-          break;
-        case "load-more":
-          state.renderLimit += getRuntimeConfig().listChunk;
-          updateListPanel();
-          break;
-        case "tab":
-          state.activeTab = target.dataset.tab;
-          state.search = "";
-          state.renderLimit = getRuntimeConfig().listChunk;
-          invalidateFilterCache();
-          if (state.modalRefs?.searchEl) state.modalRefs.searchEl.value = "";
-          updateModalContent();
-          break;
-        case "profile":
-          e.preventDefault();
-          const row = target.closest(".igsa-user");
-          if (row) {
-            if (row.classList.contains("is-expanded")) {
-              row.classList.remove("is-expanded");
-              row.nextElementSibling?.classList.contains("igsa-user__expand") && row.nextElementSibling.remove();
-            } else {
-              expandProfileRow(row, target.dataset.username);
-            }
-          }
-          break;
       }
     });
+
+    // Setup Command Palette Listener
+    if (!window.__igsaCmdAttached) {
+      window.__igsaCmdAttached = true;
+      document.addEventListener("keydown", (e) => {
+        if (!state.open) return;
+        if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+          e.preventDefault();
+          const overlay = _modalEl.querySelector(".igsa-cmd-overlay");
+          if (!overlay) return;
+          const isVisible = overlay.style.display !== "none";
+          overlay.style.display = isVisible ? "none" : "flex";
+          if (!isVisible) {
+             const input = overlay.querySelector("input");
+             input.value = "";
+             input.focus();
+             // Render initial commands
+             const res = overlay.querySelector(".igsa-cmd-results");
+             res.innerHTML = `<div class="igsa-cmd-group">Commands</div>
+                <button class="igsa-cmd-item" data-action="tab" data-tab="followers">Go to Followers</button>
+                <button class="igsa-cmd-item" data-action="settings">Open Settings</button>
+                <button class="igsa-cmd-item" data-action="reanalyze">Run Analysis</button>
+                <button class="igsa-cmd-item" data-action="exports">Exports</button>`;
+          }
+        }
+        if (e.key === "Escape") {
+          const overlay = _modalEl.querySelector(".igsa-cmd-overlay");
+          if (overlay && overlay.style.display !== "none") {
+            e.stopPropagation();
+            overlay.style.display = "none";
+          }
+        }
+      });
+    }
   }
 
   function destroyModalSkeleton() {
@@ -424,9 +446,18 @@ console.log('##%UNFOLD loaded: ui.js');
     const notMain = isSettings || isExports;
     const accountLabel = state.result?.account?.username || state.account?.username || "";
 
-    // Update header
-    _headerH2.textContent = isSettings ? "Settings" : isExports ? "Exports" : state.bgRunning ? "Analyzing…" : "Unfold";
-    if (!notMain && accountLabel) {
+    // Sidebar Active State
+    const tabs = _modalEl.querySelectorAll(".igsa-sidebar__nav .igsa-nav-item");
+    tabs.forEach(t => t.classList.toggle("is-active", t.dataset.tab === state.activeTab && !notMain));
+
+    // Update Main Title
+    const titles = {
+      overview: "Overview", followers: "Followers", followings: "Following",
+      mutual: "Mutual", dontFollowMeBack: "Don't Follow Back", iDontFollowBack: "I Don't Follow Back", journal: "Account Journal"
+    };
+    _headerH2.textContent = isSettings ? "Settings" : isExports ? "Exports" : state.bgRunning ? "Analyzing…" : (titles[state.activeTab] || "Overview");
+
+    if (accountLabel && notMain) {
       _headerSub.textContent = `@${accountLabel}`;
       _headerSub.hidden = false;
     } else {
@@ -434,18 +465,13 @@ console.log('##%UNFOLD loaded: ui.js');
     }
 
     _headerActions.innerHTML = `
-      ${!notMain && state.result
-        ? `<button type="button" class="igsa-btn igsa-btn--primary" data-action="reanalyze" style="padding: 8px 12px;">Re-analyze</button>`
-        : ""}
-      ${!notMain && state.result
-        ? `<button type="button" class="igsa-btn igsa-btn--ghost" data-action="exports" style="padding: 8px 12px;">Exports</button>`
-        : ""}
-      ${!notMain
-        ? `<button type="button" class="igsa-btn igsa-btn--ghost" data-action="settings" style="padding: 8px 12px;">Settings</button>`
-        : `<button type="button" class="igsa-btn igsa-btn--ghost" data-action="back" style="padding: 8px 12px;">← Back</button>`}
-      <button type="button" class="igsa-icon-btn" data-action="close" title="Close">✕</button>`;
+      ${!notMain && state.result ? `<button type="button" class="igsa-btn igsa-btn--primary" data-action="reanalyze">Re-analyze</button>` : ""}
+      ${!notMain && state.result ? `<button type="button" class="igsa-btn" data-action="exports">Export</button>` : ""}
+      ${notMain ? `<button type="button" class="igsa-btn" data-action="back">← Back</button>` : ""}
+      <button type="button" class="igsa-icon-btn" data-action="close" title="Close" style="margin-left: 8px;">✕</button>
+    `;
 
-    // Update body
+    // Update Body
     let bodyHtml = "";
     if (state.panel === "settings") bodyHtml = renderSettings();
     else if (state.panel === "exports") bodyHtml = renderExports();
@@ -455,28 +481,12 @@ console.log('##%UNFOLD loaded: ui.js');
       _bodyEl.innerHTML = bodyHtml;
     }
 
-    // Update modal classes
     _modalEl.classList.toggle("igsa-modal--settings", notMain);
     _modalEl.classList.toggle("igsa-modal--bg", state.bgRunning);
 
-    // Background notice
-    let bgNotice = _modalEl.querySelector(".igsa-modal__bg-notice");
     if (state.bgRunning && state.loading) {
-      if (!bgNotice) {
-        bgNotice = document.createElement("div");
-        bgNotice.className = "igsa-modal__bg-notice";
-        _modalEl.appendChild(bgNotice);
-      }
-      bgNotice.textContent = "Running in background — results will appear when complete";
-    } else if (bgNotice) {
-      bgNotice.remove();
+       _bodyEl.innerHTML = `<div class="igsa-empty"><div class="igsa-spinner"></div><p style="margin-top:16px;">Analysis is running in the background. You can close this window and continue using Instagram.</p></div>`;
     }
-
-    // Clear exiting animation
-    _bodyEl.classList.remove("is-exiting");
-
-    cacheModalRefs(_rootEl);
-    bindPerElementEvents(_rootEl);
   }
 
   function openModal() {
@@ -555,101 +565,34 @@ console.log('##%UNFOLD loaded: ui.js');
 
   function renderJournal() {
     return `<div class="igsa-empty">
-      <h3 style="margin-bottom:8px">Account Journal</h3>
-      <p style="color:var(--igsa-muted);max-width:320px;margin:0 auto;line-height:1.5;font-size:13px">Run your first scan to establish a baseline. When you scan again in the future, Unfold will compare the results and show you exactly who unfollowed you, who you gained, and who you followed.</p>
+      <h3 style="margin-bottom:8px">📖 Account Journal</h3>
+      <p style="color:var(--igsa-neutral);max-width:320px;margin:0 auto;line-height:1.5;font-size:14px">
+        No history yet.<br><br>
+        Run another scan tomorrow. We'll automatically detect:<br>
+        • New followers<br>
+        • Lost followers<br>
+        • New following<br>
+        • Unfollowed accounts
+      </p>
     </div>`;
   }
 
-  function renderUserList() {
-    if (state.activeTab === "overview") return renderOverview();
-    if (state.activeTab === "journal") return renderJournal();
-    const list = getActiveList();
-    if (!list.length) return `<div class="igsa-empty">No users found.</div>`;
-
-    const scrollTop = state.scrollTop || 0;
-    const viewportHeight = 500;
-
-    let startIndex = Math.floor(scrollTop / ROW_HEIGHT);
-    let endIndex = Math.ceil((scrollTop + viewportHeight) / ROW_HEIGHT);
+function renderUserRow(user) {
+    const isVerified = user.is_verified ? `<span class="igsa-badge verified"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>Verified</span>` : "";
+    const isPrivate = user.is_private ? `<span class="igsa-badge private"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zM9 6c0-1.66 1.34-3 3-3s3 1.34 3 3v2H9V6zm9 14H6V10h12v10zm-6-3c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2z"/></svg>Private</span>` : "";
     
-    startIndex = Math.max(0, startIndex - 8);
-    endIndex = Math.min(list.length, endIndex + 8);
-
-    const paddingTop = startIndex * ROW_HEIGHT;
-    const paddingBottom = Math.max(0, (list.length - endIndex)) * ROW_HEIGHT;
-
-    const html = new Array(endIndex - startIndex);
-    for (let i = startIndex; i < endIndex; i++) {
-      html[i - startIndex] = renderUserRow(list[i]);
-    }
-
     return `
-      <div class="igsa-scroller" style="padding-top: ${paddingTop}px; padding-bottom: ${paddingBottom}px;">
-        ${html.join("")}
-      </div>`;
-  }
-
-  function updateFooterUI() {
-    if (!state.modalRefs?.footerEl || !state.result) return;
-    const when = new Date(state.result.analyzedAt).toLocaleString();
-    const cacheNote = state.fromCache ? " · cached" : "";
-    const speedNote = speedCtrl.throttled ? ` · throttled (${Math.round(speedCtrl.getDelay() / 1000)}s delay)` : "";
-    state.modalRefs.footerEl.textContent =
-      state.activeTab === "overview"
-        ? `Last analyzed ${when}${cacheNote}${speedNote}`
-        : `Last analyzed ${when}${cacheNote}${speedNote} · ${formatNumber(getActiveList().length)} shown`;
-  }
-
-  function renderProfileExpandHtml(data) {
-    let ratioHtml = "–";
-    if (data.followingCount > 0) {
-      const pct = Math.round((data.followerCount / data.followingCount) * 100);
-      const color = pct >= 100 ? "#4ade80" : "#f87171";
-      ratioHtml = `<span style="color:${color};font-weight:bold">${pct}%</span>`;
-    }
-    
-    let html = `
-      <div class="igsa-user__stats-row">
-        <span><b>${formatNumber(data.followerCount)}</b> followers</span>
-        <span class="igsa-divider">·</span>
-        <span><b>${formatNumber(data.followingCount)}</b> following</span>
-        <span class="igsa-divider">·</span>
-        <span><b>${formatNumber(data.postCount)}</b> posts</span>
-        <span class="igsa-divider">·</span>
-        <span>Ratio: ${ratioHtml}</span>
-      </div>`;
-
-    if (data.biography || data.category || data.externalUrl) {
-      html += `<div class="igsa-user__bio-box">`;
-      if (data.category) html += `<div class="igsa-user__category">${esc(data.category)}</div>`;
-      if (data.biography) html += `<div class="igsa-user__bio">${esc(data.biography).replace(/\n/g, "<br>")}</div>`;
-      if (data.externalUrl) html += `<a href="${esc(data.externalUrl)}" target="_blank" rel="noopener" class="igsa-user__url">${esc(data.externalUrl)}</a>`;
-      html += `</div>`;
-    }
-    return `<div class="igsa-user__expand">${html}</div>`;
-  }
-
-  function renderUserRow(user) {
-    const isExpanded = state.expandedUsername === user.username;
-    let expandHtml = "";
-    if (isExpanded) {
-      const data = _profileCache.get(user.username);
-      if (data) expandHtml = renderProfileExpandHtml(data);
-    }
-    return `
-      <a class="igsa-user ${isExpanded ? 'is-expanded' : ''}" href="https://www.instagram.com/${esc(user.username)}/" target="_blank" rel="noopener">
-        <img class="igsa-user__avatar" src="${esc(user.profile_pic_url)}" alt="" loading="lazy" onerror="this.style.opacity='0'" />
-        <div class="igsa-user__body">
-          <div class="igsa-user__top">
-            <span class="igsa-user__name">@${esc(user.username)}</span>
-            ${user.is_verified ? '<span class="igsa-user__badge" title="Verified">✓</span>' : ""}
-            ${user.is_private ? '<span class="igsa-user__badge" title="Private">🔒</span>' : ""}
-            <button type="button" class="igsa-user__info" data-action="profile" data-username="${esc(user.username)}" aria-label="Profile details" title="View details"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="7" cy="7" r="5.5"/><path d="M7 7V4.5M7 9.5v.5"/></svg></button>
+      <a href="/${esc(user.username)}/" target="_blank" class="igsa-user" data-uid="${user.id}">
+        <img src="${esc(user.profile_pic_url || "")}" alt="" loading="lazy" />
+        <div class="igsa-user__info">
+          <div class="igsa-user__name-row">
+            <span class="igsa-user__username">${esc(user.username)}</span>
+            <div class="igsa-badges">${isVerified}${isPrivate}</div>
           </div>
-          ${user.full_name ? `<div class="igsa-user__fullname">${esc(user.full_name)}</div>` : ""}
+          ${user.full_name ? `<span class="igsa-user__fullname">${esc(user.full_name)}</span>` : ""}
         </div>
       </a>
-      ${expandHtml}`;
+    `;
   }
 
   const _profileCache = new Map();
@@ -731,82 +674,59 @@ console.log('##%UNFOLD loaded: ui.js');
 
   function renderOverview() {
     const { counts } = state.result;
-    const rate = counts.followings > 0 ? ((counts.mutual / counts.followings) * 100).toFixed(1) : "0.0";
+    const { history } = state.account;
+    
+    let fbRate = counts.following > 0 ? (counts.mutual / counts.following) * 100 : 0;
+    fbRate = fbRate.toFixed(1);
+    
+    let healthLabel = "Good";
+    let healthClass = "good";
+    if (fbRate > 90) { healthLabel = "Excellent"; healthClass = "excellent"; }
+    else if (fbRate < 50) { healthLabel = "Needs Work"; healthClass = "poor"; }
+
+    let trendHtml = "Run another scan tomorrow to see trends";
+    if (history && history.length > 1) {
+       const prev = history[history.length - 2].counts;
+       const diff = fbRate - (prev.mutual / prev.following * 100);
+       if (diff > 0) trendHtml = `▲ +${diff.toFixed(1)}% compared to last scan`;
+       else if (diff < 0) trendHtml = `▼ ${Math.abs(diff).toFixed(1)}% compared to last scan`;
+       else trendHtml = `No change since last scan`;
+    }
+
     return `
-      <div class="igsa-overview">
-        <div class="igsa-hero">
-          <div class="igsa-hero__label">Follow-back rate</div>
-          <div class="igsa-hero__value">${rate}<span>%</span></div>
-          <div class="igsa-hero__sub">${formatNumber(counts.mutual)} mutual of ${formatNumber(counts.followings)} following</div>
+      <div class="igsa-hero">
+        <div class="igsa-hero-title">Account Health</div>
+        <div class="igsa-hero-value">
+           <span>${fbRate}% Follow-back</span>
+           <span class="igsa-hero-badge ${healthClass}">${healthLabel}</span>
         </div>
-        <div class="igsa-insights">
-          <div class="igsa-insight"><span>${formatNumber(counts.dontFollowMeBack)}</span><small>Don't follow back</small></div>
-          <div class="igsa-insight"><span>${formatNumber(counts.iDontFollowBack)}</span><small>You don't follow</small></div>
-          <div class="igsa-insight"><span>${formatNumber(counts.mutual)}</span><small>Mutual</small></div>
+        <div class="igsa-hero-sub">${trendHtml}</div>
+      </div>
+      <div class="igsa-stats">
+        <div class="igsa-stat" data-action="tab" data-tab="followers">
+          <div class="igsa-stat-label">Followers</div>
+          <div class="igsa-stat-val">${formatNumber(counts.followers)}</div>
         </div>
-      </div>`;
-  }
-
-
-
-  // ─── Custom Dropdown ───────────────────────────────────────────────────────
-
-  function renderDropdown(name, options, value, label) {
-    const current = options.find((o) => o.value === value) || options[0];
-    return `
-      <div class="igsa-dropdown" data-dropdown="${name}">
-        <button type="button" class="igsa-dropdown__trigger" data-dropdown-trigger="${name}">
-          <span class="igsa-dropdown__value">${esc(current.label)}</span>
-          <svg class="igsa-dropdown__arrow" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6l3 3 3-3"/></svg>
-        </button>
-        <div class="igsa-dropdown__menu">
-          ${options.map((o) => `
-            <button type="button" class="igsa-dropdown__option ${o.value === value ? "is-selected" : ""}" data-dropdown-option="${o.value}">
-              ${esc(o.label)}
-            </button>`).join("")}
+        <div class="igsa-stat" data-action="tab" data-tab="followings">
+          <div class="igsa-stat-label">Following</div>
+          <div class="igsa-stat-val">${formatNumber(counts.following)}</div>
         </div>
-      </div>`;
+        <div class="igsa-stat" data-action="tab" data-tab="mutual">
+          <div class="igsa-stat-label">Mutual</div>
+          <div class="igsa-stat-val" style="color:var(--igsa-info)">${formatNumber(counts.mutual)}</div>
+        </div>
+        <div class="igsa-stat" data-action="tab" data-tab="dontFollowMeBack">
+          <div class="igsa-stat-label">Don't follow you back</div>
+          <div class="igsa-stat-val" style="color:var(--igsa-warning)">${formatNumber(counts.following - counts.mutual)}</div>
+        </div>
+        <div class="igsa-stat" data-action="tab" data-tab="iDontFollowBack">
+          <div class="igsa-stat-label">You don't follow back</div>
+          <div class="igsa-stat-val" style="color:var(--igsa-danger)">${formatNumber(counts.followers - counts.mutual)}</div>
+        </div>
+      </div>
+    `;
   }
-
-  function bindDropdowns(root, onChange) {
-    const containers = root.querySelectorAll("[data-dropdown]");
-    if (!containers.length) return;
-
-    containers.forEach((container) => {
-      const trigger = container.querySelector("[data-dropdown-trigger]");
-      const menu = container.querySelector(".igsa-dropdown__menu");
-      const valueEl = container.querySelector(".igsa-dropdown__value");
-      const name = container.dataset.dropdown;
-
-      if (!trigger || !menu) return;
-
-      trigger.addEventListener("click", (e) => {
-        e.stopPropagation();
-        const isOpen = menu.classList.contains("is-open");
-        document.querySelectorAll(".igsa-dropdown__menu.is-open").forEach((m) => {
-          if (m !== menu) m.classList.remove("is-open");
-        });
-        menu.classList.toggle("is-open");
-      });
-
-      container.querySelectorAll("[data-dropdown-option]").forEach((opt) => {
-        opt.addEventListener("click", (e) => {
-          e.stopPropagation();
-          const val = opt.dataset.dropdownOption;
-          const label = opt.textContent;
-          valueEl.textContent = label;
-          menu.querySelectorAll(".igsa-dropdown__option").forEach((o) => o.classList.remove("is-selected"));
-          opt.classList.add("is-selected");
-          menu.classList.remove("is-open");
-          onChange(name, val);
-        });
-      });
-    });
-  }
-
-  // ─── Settings ──────────────────────────────────────────────────────────────
-
-  function renderExports() {
+function renderExports() {
     return `
       <div class="igsa-settings">
         <h3>Export Data</h3>
@@ -887,49 +807,30 @@ console.log('##%UNFOLD loaded: ui.js');
   // ─── Main Body ────────────────────────────────────────────────────────────
 
   function renderMainBody() {
+    if (state.loading && !state.result) {
+      return `<div class="igsa-empty"><div class="igsa-spinner"></div><p style="margin-top:16px;">Analyzing account... this may take a moment.</p></div>`;
+    }
+    if (state.error) {
+      return `<div class="igsa-empty"><h3>Analysis failed</h3><p>${state.error}</p><button class="igsa-btn igsa-btn--primary" data-action="reanalyze" style="margin-top:16px">Try Again</button></div>`;
+    }
+    if (!state.result) {
+      return `<div class="igsa-empty">
+        <h3>Ready to analyze</h3>
+        <p>Press the button below to scan your followers and following lists.</p>
+        <button class="igsa-btn igsa-btn--primary" data-action="reanalyze" style="margin-top:16px">Run Analysis</button>
+      </div>`;
+    }
+
     const bodyParts = [];
 
-    if (state.loading) {
-      return renderLoading();
+    if (state.activeTab !== "overview" && state.activeTab !== "journal") {
+      bodyParts.push(`<div class="igsa-toolbar">
+        <input type="search" class="igsa-input" placeholder="Search users... ⌘K" value="${esc(state.search)}" data-action="search" />
+        <button type="button" class="igsa-btn" data-action="copy">Copy</button>
+      </div>`);
     }
 
-    if (state.error) {
-      const errHtml = esc(state.error).replace(/\n/g, "<br>");
-      bodyParts.push(`<div class="igsa-error"><p>${errHtml}</p><div class="igsa-error__actions"><button type="button" class="igsa-btn igsa-btn--primary" data-action="retry">Try again</button></div></div>`);
-      return bodyParts.join("");
-    }
-
-    if (!state.result) {
-      const notices = getAnalysisConfirmationNotice();
-      bodyParts.push(`<div class="igsa-empty igsa-empty--hero"><p>No saved analysis yet.</p>`);
-      if (notices && notices.length) {
-        bodyParts.push(`<div class="igsa-notices">${notices.map(n => `
-          <div class="igsa-notice igsa-notice--${n.type}">
-            <span class="igsa-notice__icon">${n.type === "warn" ? "⚠" : "ℹ"}</span>
-            <span class="igsa-notice__text">${esc(n.text)}</span>
-          </div>`).join("")}</div>`);
-      }
-      bodyParts.push(`<button type="button" class="igsa-btn igsa-btn--primary" data-action="analyze">Start analysis</button></div>`);
-      return bodyParts.join("");
-    }
-
-    const { counts } = state.result;
-    const isLarge = (counts.followers + counts.followings) > 20000;
-
-    bodyParts.push(`<div class="igsa-notices" data-notices>${renderNotices()}</div>`);
-
-    bodyParts.push(renderStatCards());
-
-    bodyParts.push(`<div class="igsa-toolbar">
-      <input type="search" class="igsa-input" placeholder="Search users…" value="${esc(state.search)}" data-action="search" ${state.activeTab === "overview" ? "disabled" : ""} />
-      <div class="igsa-toolbar__actions">
-        <button type="button" class="igsa-btn" data-action="copy" ${state.activeTab === "overview" ? "disabled" : ""}>Copy</button>
-      </div>
-    </div>`);
-
-    bodyParts.push(`<p class="igsa-toast" hidden></p>`);
-    bodyParts.push(`<div class="igsa-list">${renderUserList()}</div>`);
-    bodyParts.push(`<footer class="igsa-footer"></footer>`);
+    bodyParts.push(renderUserList());
 
     return bodyParts.join("");
   }
@@ -1273,7 +1174,191 @@ console.log('##%UNFOLD loaded: ui.js');
   function injectStyles() {
     if (document.getElementById("igsa-styles")) return;
 
-    const css = document.createElement("style");
+    const css = `\n      :root {
+        --igsa-brand-primary: #7c5cff;
+        --igsa-success: #4ade80;
+        --igsa-warning: #fbbf24;
+        --igsa-danger: #f87171;
+        --igsa-info: #38bdf8;
+        --igsa-neutral: #9ca3af;
+        --igsa-bg: #0c0e14;
+        --igsa-surface: rgba(255, 255, 255, 0.03);
+        --igsa-surface-2: rgba(255, 255, 255, 0.05);
+        --igsa-border: rgba(255, 255, 255, 0.05);
+        --igsa-text: #ffffff;
+        --igsa-ease: cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      #${ROOT_ID} { font-family: Inter, ui-sans-serif, system-ui, -apple-system, sans-serif; }
+      
+      #${ROOT_ID} .igsa-overlay {
+        position: fixed; inset: 0; z-index: 999999;
+        display: grid; place-items: center;
+        background: rgba(0, 0, 0, 0.6); backdrop-filter: blur(8px);
+        opacity: 0; transition: opacity .28s var(--igsa-ease);
+      }
+      #${ROOT_ID} .igsa-overlay.is-visible { opacity: 1; }
+      
+      #${ROOT_ID} .igsa-modal {
+        width: 1000px; max-width: 95vw; height: 85vh;
+        display: flex; flex-direction: row; overflow: hidden;
+        border-radius: 16px; border: 1px solid var(--igsa-border);
+        background: var(--igsa-bg); color: var(--igsa-text);
+        box-shadow: 0 24px 48px rgba(0,0,0,0.4);
+        opacity: 0; animation: igsa-fade-in .28s var(--igsa-ease) forwards;
+      }
+
+      /* Sidebar */
+      #${ROOT_ID} .igsa-sidebar {
+        width: 240px; border-right: 1px solid var(--igsa-border);
+        display: flex; flex-direction: column; background: rgba(0,0,0,0.2);
+      }
+      #${ROOT_ID} .igsa-sidebar__brand { padding: 24px 20px; }
+      #${ROOT_ID} .igsa-eyebrow { margin: 0 0 2px; font-size: 11px; text-transform: uppercase; letter-spacing: .14em; color: var(--igsa-neutral); }
+      #${ROOT_ID} h2 { margin: 0; font-size: 20px; font-weight: 700; }
+      #${ROOT_ID} .igsa-sub { margin: 4px 0 0; color: var(--igsa-neutral); font-size: 13px; }
+      
+      #${ROOT_ID} .igsa-sidebar__nav { flex: 1; padding: 0 12px; display: flex; flex-direction: column; gap: 4px; overflow-y: auto; }
+      #${ROOT_ID} .igsa-nav-item {
+        all: unset; box-sizing: border-box; cursor: pointer;
+        padding: 10px 12px; border-radius: 8px; font-size: 14px; font-weight: 500;
+        color: var(--igsa-neutral); transition: all .2s;
+        position: relative;
+      }
+      #${ROOT_ID} .igsa-nav-item:hover { color: var(--igsa-text); background: var(--igsa-surface); }
+      #${ROOT_ID} .igsa-nav-item.is-active { color: var(--igsa-text); background: var(--igsa-surface-2); font-weight: 600; }
+      #${ROOT_ID} .igsa-sidebar__bottom { padding: 12px; border-top: 1px solid var(--igsa-border); }
+
+      /* Main Area */
+      #${ROOT_ID} .igsa-main { flex: 1; display: flex; flex-direction: column; overflow: hidden; position: relative; }
+      #${ROOT_ID} .igsa-main__head {
+        display: flex; justify-content: space-between; align-items: center;
+        padding: 24px 32px 16px; border-bottom: 1px solid var(--igsa-border);
+      }
+      #${ROOT_ID} .igsa-modal__actions { display: flex; align-items: center; gap: 8px; }
+      #${ROOT_ID} .igsa-modal__body { flex: 1; overflow-y: auto; padding: 24px 32px; display: flex; flex-direction: column; }
+      
+      /* Buttons */
+      #${ROOT_ID} .igsa-btn {
+        all: unset; box-sizing: border-box; cursor: pointer;
+        padding: 8px 14px; border-radius: 8px; font-size: 13px; font-weight: 500;
+        background: var(--igsa-surface); border: 1px solid var(--igsa-border);
+        transition: transform .2s var(--igsa-ease), background .2s var(--igsa-ease);
+      }
+      #${ROOT_ID} .igsa-btn:hover:not(:disabled) { background: var(--igsa-surface-2); transform: translateY(-1px); }
+      #${ROOT_ID} .igsa-btn--primary { background: var(--igsa-text); color: var(--igsa-bg); font-weight: 600; border: none; }
+      #${ROOT_ID} .igsa-btn--primary:hover:not(:disabled) { background: #e5e7eb; }
+      #${ROOT_ID} .igsa-icon-btn {
+        all: unset; cursor: pointer; width: 36px; height: 36px; border-radius: 8px;
+        display: grid; place-items: center; background: var(--igsa-surface); border: 1px solid var(--igsa-border);
+        transition: background .2s;
+      }
+      #${ROOT_ID} .igsa-icon-btn:hover { background: var(--igsa-surface-2); }
+
+      /* Hero Insights */
+      #${ROOT_ID} .igsa-hero {
+        display: flex; flex-direction: column; padding: 24px; border-radius: 12px;
+        background: linear-gradient(135deg, rgba(124,92,255,0.1), transparent);
+        border: 1px solid rgba(124,92,255,0.2); margin-bottom: 24px;
+      }
+      #${ROOT_ID} .igsa-hero-title { font-size: 14px; color: var(--igsa-brand-primary); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; margin-bottom: 8px; }
+      #${ROOT_ID} .igsa-hero-value { font-size: 36px; font-weight: 700; display: flex; align-items: baseline; gap: 12px; }
+      #${ROOT_ID} .igsa-hero-badge { font-size: 14px; padding: 4px 8px; border-radius: 6px; font-weight: 600; }
+      #${ROOT_ID} .igsa-hero-badge.excellent { background: rgba(74,222,128,0.15); color: var(--igsa-success); }
+      #${ROOT_ID} .igsa-hero-badge.poor { background: rgba(248,113,113,0.15); color: var(--igsa-danger); }
+      #${ROOT_ID} .igsa-hero-sub { margin-top: 8px; color: var(--igsa-neutral); font-size: 13px; }
+
+      /* Stats Grid */
+      #${ROOT_ID} .igsa-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 24px; }
+      #${ROOT_ID} .igsa-stat {
+        padding: 16px; border-radius: 12px; background: var(--igsa-surface); border: 1px solid var(--igsa-border);
+        display: flex; flex-direction: column; gap: 8px; transition: transform .2s, border-color .2s; cursor: pointer;
+      }
+      #${ROOT_ID} .igsa-stat:hover { transform: translateY(-2px); border-color: rgba(255,255,255,0.15); }
+      #${ROOT_ID} .igsa-stat-label { font-size: 13px; color: var(--igsa-neutral); font-weight: 500; }
+      #${ROOT_ID} .igsa-stat-val { font-size: 24px; font-weight: 600; }
+
+      /* User Row */
+      #${ROOT_ID} .igsa-user {
+        display: flex; align-items: center; padding: 12px; gap: 16px;
+        border-bottom: 1px solid var(--igsa-border); text-decoration: none; color: var(--igsa-text);
+        animation: igsa-fade-up .2s var(--igsa-ease) forwards; opacity: 0;
+      }
+      #${ROOT_ID} .igsa-user:hover { background: var(--igsa-surface); }
+      #${ROOT_ID} .igsa-user img { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; }
+      #${ROOT_ID} .igsa-user__info { display: flex; flex-direction: column; gap: 4px; flex: 1; }
+      #${ROOT_ID} .igsa-user__name-row { display: flex; align-items: center; gap: 8px; }
+      #${ROOT_ID} .igsa-user__username { font-weight: 600; font-size: 14px; }
+      #${ROOT_ID} .igsa-user__fullname { font-size: 13px; color: var(--igsa-neutral); }
+      #${ROOT_ID} .igsa-badges { display: flex; gap: 6px; }
+      #${ROOT_ID} .igsa-badge {
+        display: inline-flex; align-items: center; gap: 4px; padding: 2px 6px; border-radius: 4px;
+        font-size: 11px; font-weight: 600; background: var(--igsa-surface-2); color: var(--igsa-neutral);
+      }
+      #${ROOT_ID} .igsa-badge.verified { color: var(--igsa-info); background: rgba(56,189,248,0.1); }
+      #${ROOT_ID} .igsa-badge.private { color: var(--igsa-warning); background: rgba(251,191,36,0.1); }
+
+      /* Toolbar */
+      #${ROOT_ID} .igsa-toolbar { display: flex; gap: 12px; margin-bottom: 16px; }
+      #${ROOT_ID} .igsa-input {
+        flex: 1; background: var(--igsa-surface); border: 1px solid var(--igsa-border);
+        padding: 10px 14px; border-radius: 8px; color: var(--igsa-text); font-size: 14px;
+      }
+      #${ROOT_ID} .igsa-input:focus { outline: none; border-color: var(--igsa-text); }
+
+      /* Command Palette */
+      #${ROOT_ID} .igsa-cmd-overlay {
+        position: absolute; inset: 0; background: rgba(0,0,0,0.5); z-index: 100;
+        display: flex; justify-content: center; align-items: flex-start; padding-top: 10vh;
+        backdrop-filter: blur(4px);
+      }
+      #${ROOT_ID} .igsa-cmd-palette {
+        width: 500px; background: var(--igsa-bg); border: 1px solid var(--igsa-border);
+        border-radius: 12px; box-shadow: 0 24px 48px rgba(0,0,0,0.6); overflow: hidden;
+      }
+      #${ROOT_ID} .igsa-cmd-input {
+        width: 100%; border: none; background: transparent; padding: 16px;
+        font-size: 16px; color: var(--igsa-text); border-bottom: 1px solid var(--igsa-border);
+      }
+      #${ROOT_ID} .igsa-cmd-input:focus { outline: none; }
+      #${ROOT_ID} .igsa-cmd-results { padding: 8px; max-height: 300px; overflow-y: auto; }
+      #${ROOT_ID} .igsa-cmd-group { padding: 8px 12px; font-size: 11px; text-transform: uppercase; color: var(--igsa-neutral); font-weight: 600; }
+      #${ROOT_ID} .igsa-cmd-item {
+        width: 100%; text-align: left; padding: 12px; border-radius: 6px; background: transparent;
+        border: none; color: var(--igsa-text); cursor: pointer; font-size: 14px; display: block;
+      }
+      #${ROOT_ID} .igsa-cmd-item:hover { background: var(--igsa-surface-2); }
+
+      @keyframes igsa-fade-in { from { opacity: 0; transform: scale(0.98); } to { opacity: 1; transform: scale(1); } }
+      @keyframes igsa-fade-up { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+      
+      #${ROOT_ID} .igsa-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; flex: 1; text-align: center; color: var(--igsa-neutral); height: 100%; min-height: 200px; }
+      #${ROOT_ID} .igsa-empty h3 { color: var(--igsa-text); margin-bottom: 8px; font-size: 16px; }
+      #${ROOT_ID} .igsa-empty p { font-size: 14px; max-width: 320px; line-height: 1.5; }
+
+      /* Settings */
+      #${ROOT_ID} .igsa-settings h3 { margin-top: 24px; margin-bottom: 12px; font-size: 14px; color: var(--igsa-neutral); text-transform: uppercase; font-weight: 600; letter-spacing: 0.05em; }
+      #${ROOT_ID} .igsa-field { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--igsa-border); }
+      #${ROOT_ID} .igsa-toast {
+        margin: 0 0 10px; padding: 10px 12px; border-radius: 8px; font-size: 13px;
+        background: rgba(34,197,94,0.12); border: 1px solid rgba(34,197,94,0.28); color: var(--igsa-success);
+        opacity: 0; transform: translateY(6px); transition: all .25s var(--igsa-ease);
+      }
+      #${ROOT_ID} .igsa-toast.is-visible { opacity: 1; transform: translateY(0); }
+
+      /* FAB */
+      #${FAB_ID} { position: fixed; bottom: 24px; right: 24px; z-index: 999998; display: flex; align-items: center; gap: 12px; }
+      #${FAB_ID} .igsa-launcher__body {
+        all: unset; display: flex; align-items: center; gap: 10px; padding: 10px 20px 10px 10px;
+        background: rgba(17,19,27,.72); border: 1px solid rgba(255,255,255,.14);
+        border-radius: 999px; cursor: pointer; color: #fff;
+        backdrop-filter: blur(18px) saturate(160%); box-shadow: 0 10px 40px rgba(0,0,0,.35);
+        transition: transform .25s var(--igsa-ease), box-shadow .25s var(--igsa-ease);
+      }
+      #${FAB_ID} .igsa-launcher__body:hover { transform: translateY(-2px) scale(1.02); }
+      #${FAB_ID} .igsa-launcher__icon { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(135deg, rgba(124,92,255,.35), rgba(34,211,238,.18)); }
+      #${FAB_ID} .igsa-launcher__text { font-size: 14px; font-weight: 650; }
+\n`;
     css.id = "igsa-styles";
     css.textContent = `
       :root {
@@ -1364,7 +1449,7 @@ console.log('##%UNFOLD loaded: ui.js');
       #${ROOT_ID} .igsa-eyebrow { margin: 0 0 2px; font-size: 11px; text-transform: uppercase; letter-spacing: .14em; color: var(--igsa-muted); }
       #${ROOT_ID} h2 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -.02em; }
       #${ROOT_ID} .igsa-sub { margin: 4px 0 0; color: var(--igsa-muted); font-size: 13px; }
-      #${ROOT_ID} .igsa-modal__actions { display: flex; gap: 8px; }
+      #${ROOT_ID} .igsa-modal__actions { display: flex; gap: 8px; align-items: center; }
       #${ROOT_ID} .igsa-icon-btn {
         all: unset; cursor: pointer; width: 44px; height: 44px; border-radius: 14px;
         display: grid; place-items: center; background: var(--igsa-surface-2); border: 1px solid var(--igsa-border);
@@ -1695,4 +1780,4 @@ console.log('##%UNFOLD loaded: ui.js');
     svg.innerHTML = `<defs><linearGradient id="igsaGrad" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#7c5cff"/><stop offset="100%" stop-color="#22d3ee"/></linearGradient></defs>`;
     document.body.appendChild(svg);
   }
-
+

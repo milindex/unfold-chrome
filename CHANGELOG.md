@@ -5,6 +5,21 @@ All notable changes to the Unfold extension will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.0] - 2026-07-04
+
+### Added
+- **Two-Column Sidebar Layout**: Transitioned to a professional dashboard feel with left-hand sidebar navigation.
+- **Command Palette**: Press `Cmd + K` (or `Ctrl + K`) to quickly search actions or users.
+- **Hero Dashboard**: Redesigned overview tab with a gradient Hero Card and follow-back health score.
+- **Micro-animations**: Added subtle transition effects to hover states and button interactions.
+- **Semantic Badges**: Introduced SVG-based Verified and Private badges in user rows for a flatter UI.
+
+### Changed
+- Refactored entire styling system to use semantic CSS variables (`--igsa-*`).
+- Widened modal from 800px to 1000px to accommodate new navigation layout.
+- Removed top-navigation tabs and redundant button styles.
+- Flatted design aesthetics by reducing box-shadows and increasing glassmorphism surface layers.
+
 ## [1.2.1] - 2026-07-04
 
 ### Fixed
