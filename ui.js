@@ -1772,7 +1772,10 @@ function renderExports() {
       /* Mobile: FAB text hidden */
       #${FAB_ID} .igsa-launcher__text { display: none; }
     `;
-    document.head.appendChild(css);
+    const styleEl = document.createElement("style");
+    styleEl.id = "igsa-styles";
+    styleEl.textContent = css;
+    document.head.appendChild(styleEl);
 
     const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     svg.setAttribute("width", "0");
