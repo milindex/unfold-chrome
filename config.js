@@ -23,6 +23,7 @@ console.log('##%UNFOLD loaded: config.js');
     speed: "balanced",
     parallelFetch: true,
     debug: false,
+    compactView: false,
   };
 
   var RESERVED_PATHS = new Set([

@@ -71,6 +71,7 @@ console.log('##%UNFOLD loaded: state.js');
     modalRefs: null,
     fetchProgress: createFetchProgress(),
     bgRunning: false,
+    compactView: loadSettings().compactView ?? false,
     bgPromise: null,
     bgResolve: null,
     notices: [],

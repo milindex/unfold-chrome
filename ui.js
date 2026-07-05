@@ -465,6 +465,11 @@ console.log('##%UNFOLD loaded: ui.js');
           state.renderLimit += getRuntimeConfig().listChunk;
           updateModalContent();
           break;
+        case "toggle-compact":
+          state.compactView = !state.compactView;
+          saveSettings({ compactView: state.compactView });
+          updateListPanel();
+          break;
         case "copy":
           copyActiveList();
           break;
@@ -969,7 +974,12 @@ console.log('##%UNFOLD loaded: ui.js');
     if (state.activeTab !== "overview" && state.activeTab !== "journal") {
       bodyParts.push(`<div class="igsa-toolbar">
         <input type="search" class="igsa-input" placeholder="Search users... ⌘K" value="${esc(state.search)}" data-action="search" />
-        <button type="button" class="igsa-btn" data-action="copy">Copy</button>
+        <div style="display:flex;gap:6px">
+          <button type="button" class="igsa-btn igsa-btn--icon ${state.compactView ? "is-active" : ""}" data-action="toggle-compact" title="Toggle compact view">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="18" height="4" rx="1"/><rect x="3" y="10" width="18" height="4" rx="1"/><rect x="3" y="17" width="18" height="4" rx="1"/></svg>
+          </button>
+          <button type="button" class="igsa-btn" data-action="copy">Copy</button>
+        </div>
       </div>`);
     }
 
@@ -1052,7 +1062,7 @@ console.log('##%UNFOLD loaded: ui.js');
     const remaining = list.length - limit;
 
     return `
-      <div class="igsa-list">${html.join("")}</div>
+      <div class="igsa-list${state.compactView ? " is-compact" : ""}">${html.join("")}</div>
       ${remaining > 0 ? `<div data-sentinel style="height:1px;"></div>` : ""}`;
   }
 
@@ -1830,6 +1840,15 @@ function renderExports() {
       }
       #${ROOT_ID} .igsa-badge.verified { color: var(--igsa-info); background: rgba(56,189,248,0.1); }
       #${ROOT_ID} .igsa-badge.private { color: var(--igsa-warning); background: rgba(251,191,36,0.1); }
+
+      /* Compact View */
+      #${ROOT_ID} .igsa-btn--icon { display:flex;align-items:center;justify-content:center;padding:8px;min-width:36px; }
+      #${ROOT_ID} .igsa-btn--icon.is-active { background:var(--igsa-brand-primary);color:#fff;border-color:var(--igsa-brand-primary); }
+      #${ROOT_ID} .igsa-list.is-compact .igsa-user { padding: 8px 12px; gap: 10px; }
+      #${ROOT_ID} .igsa-list.is-compact .igsa-user img { width: 32px; height: 32px; }
+      #${ROOT_ID} .igsa-list.is-compact .igsa-user__username { font-size: 13px; }
+      #${ROOT_ID} .igsa-list.is-compact .igsa-user__fullname { font-size: 12px; }
+      #${ROOT_ID} .igsa-list.is-compact .igsa-badge { font-size: 10px; padding: 1px 5px; }
 
       /* Toolbar */
       #${ROOT_ID} .igsa-toolbar { display: flex; gap: 12px; margin-bottom: 16px; }
