@@ -1364,11 +1364,13 @@ function renderExports() {
     }
   }
 
+  function bindDropdowns(root, onChange) {
+    // Dropdowns that use data-action="toggle-dropdown" / select-option
+    // are handled by the delegated click listener on state.modalRefs.root.
+    // No direct binding needed here.
+  }
+
   function bindPerElementEvents(root) {
-    bindDropdowns(root, (name, value) => {
-      saveSettings({ [name]: value });
-      showToast("Settings saved");
-    });
 
     root.querySelectorAll('[data-setting]').forEach((el) => {
       const key = el.dataset.setting;
