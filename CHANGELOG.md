@@ -5,6 +5,49 @@ All notable changes to the Unfold extension will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.1.1] - 2026-07-05
+
+### Added
+- **Tab Transitions**: Tab switching now animates with a smooth 140ms crossfade + slide for a polished feel.
+
+### Changed
+- **Todo tracking**: Marked Better Tab Transitions and Compact View as done.
+
+## [2.1.0] - 2026-07-05
+
+### Changed
+- **Spacing Scale**: Unified body padding across breakpoints (24px tablet, 28px desktop). Increased stat card padding to 18px for better breathing room.
+- **Typography Hierarchy**: Stat labels changed to uppercase with letter-spacing. Stat values bumped to 28px / 700 weight. Hero value gets `line-height: 1.2`.
+- **Responsive Layout**: Media queries updated for consistency across mobile, tablet, and desktop views.
+
+## [2.0.9] - 2026-07-05
+
+### Added
+- **Compact View Toggle**: New toolbar button to toggle compact row mode — shrinks avatars to 32px, reduces padding to 8px, and tightens font sizes. State persisted in localStorage.
+
+## [2.0.8] - 2026-07-05
+
+### Added
+- **Skeleton Loaders**: Replaced the spinner during analysis with skeleton placeholders matching the overview layout — stat cards, hero section, and user list anatomy. Uses the existing shimmer keyframe.
+
+## [2.0.7] - 2026-07-05
+
+### Added
+- **Count-Up Animations**: Overview stats now animate from zero to their final value with a cubic ease-out curve over 500ms when the tab is opened.
+
+## [2.0.6] - 2026-07-05
+
+### Added
+- **Avatar Preloader Cache**: Profile pictures are preloaded via `new Image()` before each batch is rendered, reducing flicker and layout shift during re-renders.
+
+### Fixed
+- **Search Input Not Filtering**: `cacheModalRefs()` was defined but never called — the input listener had no `listWrap` to filter against. Now initialized inside `updateModalContent()`.
+- **bindDropdowns ReferenceError**: A call to `bindDropdowns` existed in the event handler but the function was never defined. Added a no-op definition.
+- **Search Focus Loss**: The search input lost focus after every keystroke due to innerHTML re-render. Now saves and restores `selectionStart` / `selectionEnd`.
+
+### Changed
+- **Search Throttle + Debounce**: Combined approach — runs immediately if ≥100ms since last execution, otherwise debounces at 120ms.
+
 ## [2.0.5] - 2026-07-04
 
 ### Added
