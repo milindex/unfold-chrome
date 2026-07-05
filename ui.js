@@ -678,14 +678,22 @@ console.log('##%UNFOLD loaded: ui.js');
             if (activeEl) activeEl.style.display = "none";
             if (idleEl) idleEl.style.display = "flex";
             updateFooterUI();
-         } else {
-            _footerEl.style.display = "none";
-         }
-       }
-    }
-  }
+          } else {
+             _footerEl.style.display = "none";
+          }
+        }
+     }
 
-  function openModal() {
+    state.modalRefs = state.modalRefs || {};
+    state.modalRefs.root = _overlayEl;
+    const listWrap = _bodyEl.querySelector("[data-list-panel]");
+    if (listWrap) {
+      state.modalRefs.listWrap = listWrap;
+      updateListPanel();
+    }
+   }
+
+   function openModal() {
     state.open = true;
     state.panel = "main";
     state.search = "";
