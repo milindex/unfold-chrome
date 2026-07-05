@@ -1305,6 +1305,16 @@ function renderExports() {
     updateModalContent();
   }
 
+  const _avatarPreloader = new Set();
+
+  function preloadAvatar(url) {
+    if (!url || _avatarPreloader.has(url)) return;
+    _avatarPreloader.add(url);
+    const img = new Image();
+    img.fetchPriority = "low";
+    img.src = url;
+  }
+
   function updateListPanel() {
     if (!state.modalRefs?.listWrap) return;
 
@@ -1312,6 +1322,10 @@ function renderExports() {
     const wasFocused = prevSearch && document.activeElement === prevSearch;
     const selStart = wasFocused ? prevSearch.selectionStart : -1;
     const selEnd = wasFocused ? prevSearch.selectionEnd : -1;
+
+    const list = getActiveList();
+    const limit = Math.min(list.length, state.renderLimit);
+    for (let i = 0; i < limit; i++) preloadAvatar(list[i].profile_pic_url);
 
     state.modalRefs.listWrap.innerHTML = renderListPanelContent();
     state.modalRefs.searchEl = state.modalRefs.root.querySelector('[data-action="search"]');

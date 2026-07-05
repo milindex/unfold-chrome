@@ -34,7 +34,7 @@
 - [ ] Memoized Sets
 - [ ] Faster Cache Restore
 - [ ] IndexedDB Migrations
-- [ ] Avatar Cache
+- [x] Avatar Cache
 - [ ] Incremental Rendering
 - [x] Debounced Search
 - [ ] Worker CSV Export
