@@ -1307,10 +1307,21 @@ function renderExports() {
 
   function updateListPanel() {
     if (!state.modalRefs?.listWrap) return;
+
+    const prevSearch = state.modalRefs.searchEl;
+    const wasFocused = prevSearch && document.activeElement === prevSearch;
+    const selStart = wasFocused ? prevSearch.selectionStart : -1;
+    const selEnd = wasFocused ? prevSearch.selectionEnd : -1;
+
     state.modalRefs.listWrap.innerHTML = renderListPanelContent();
     state.modalRefs.searchEl = state.modalRefs.root.querySelector('[data-action="search"]');
     bindPerElementEvents(state.modalRefs.root);
     updateFooterUI();
+
+    if (wasFocused && state.modalRefs.searchEl) {
+      state.modalRefs.searchEl.focus();
+      if (selStart >= 0) state.modalRefs.searchEl.setSelectionRange(selStart, selEnd);
+    }
 
     if (_infiniteObserver) _infiniteObserver.disconnect();
     const sentinel = state.modalRefs.listWrap.querySelector('[data-sentinel]');
@@ -1385,12 +1396,24 @@ function renderExports() {
     root.querySelector('[data-action="search"]')?.addEventListener("input", (e) => {
       const value = e.target.value;
       if (state.searchTimer) clearTimeout(state.searchTimer);
-      state.searchTimer = setTimeout(() => {
+
+      const now = Date.now();
+      const throttleMs = 100;
+      if (!state._lastSearchRun || now - state._lastSearchRun >= throttleMs) {
+        state._lastSearchRun = now;
         state.search = value;
         state.renderLimit = getRuntimeConfig().listChunk;
         invalidateFilterCache();
         updateListPanel();
-      }, getRuntimeConfig().searchDebounceMs);
+      } else {
+        state.searchTimer = setTimeout(() => {
+          state.search = value;
+          state.renderLimit = getRuntimeConfig().listChunk;
+          invalidateFilterCache();
+          state._lastSearchRun = Date.now();
+          updateListPanel();
+        }, getRuntimeConfig().searchDebounceMs);
+      }
     });
 
     bindListEvents(root);
