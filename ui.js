@@ -667,7 +667,7 @@ console.log('##%UNFOLD loaded: ui.js');
          state.modalRefs.footerStageEl = _footerEl.querySelector(".igsa-footer-stage");
          state.modalRefs.footerEtaEl = _footerEl.querySelector(".igsa-footer-eta");
        } else {
-         _bodyEl.innerHTML = `<div class="igsa-empty"><div class="igsa-spinner"></div><p style="margin-top:16px;">Analysis is running in the background. You can close this window and continue using Instagram.</p></div>`;
+          _bodyEl.innerHTML = `<div data-list-panel>${renderSkeleton()}</div>`;
        }
     } else {
        if (_footerEl) {
@@ -947,7 +947,7 @@ console.log('##%UNFOLD loaded: ui.js');
 
   function renderMainBody() {
     if (state.loading && !state.result) {
-      return `<div class="igsa-empty"><div class="igsa-spinner"></div><p style="margin-top:16px;">Analyzing account... this may take a moment.</p></div>`;
+      return `<div data-list-panel>${renderSkeleton()}</div>`;
     }
     if (state.error) {
       return `<div class="igsa-empty"><h3>Analysis failed</h3><p>${state.error}</p><button class="igsa-btn igsa-btn--primary" data-action="reanalyze" style="margin-top:16px">Try Again</button></div>`;
@@ -1253,9 +1253,26 @@ function renderExports() {
 
   // ─── Main Body ────────────────────────────────────────────────────────────
 
+  function renderSkeleton() {
+    const cards = Array.from({ length: 5 }, () => `
+      <div class="igsa-skeleton-card">
+        <div class="igsa-skeleton-line" style="width:60%;height:13px"></div>
+        <div class="igsa-skeleton-line" style="width:40%;height:26px"></div>
+      </div>`).join("");
+    return `
+      <div class="igsa-skeleton">
+        <div style="display:flex;flex-direction:column;gap:8px;padding:16px;border-radius:12px;background:var(--igsa-surface);border:1px solid var(--igsa-border)">
+          <div class="igsa-skeleton-line" style="width:30%;height:14px"></div>
+          <div class="igsa-skeleton-line" style="width:50%;height:30px"></div>
+          <div class="igsa-skeleton-line" style="width:40%;height:13px"></div>
+        </div>
+        <div class="igsa-skeleton-stats">${cards}</div>
+      </div>`;
+  }
+
   function renderMainBody() {
     if (state.loading && !state.result) {
-      return `<div class="igsa-empty"><div class="igsa-spinner"></div><p style="margin-top:16px;">Analyzing account... this may take a moment.</p></div>`;
+      return `<div data-list-panel>${renderSkeleton()}</div>`;
     }
     if (state.error) {
       return `<div class="igsa-empty"><h3>Analysis failed</h3><p>${state.error}</p><button class="igsa-btn igsa-btn--primary" data-action="reanalyze" style="margin-top:16px">Try Again</button></div>`;
@@ -1338,6 +1355,7 @@ function renderExports() {
 
   function updateListPanel() {
     if (!state.modalRefs?.listWrap) return;
+    if (!state.result) return;
 
     const prevSearch = state.modalRefs.searchEl;
     const wasFocused = prevSearch && document.activeElement === prevSearch;
@@ -2290,6 +2308,18 @@ function renderExports() {
       @keyframes igsa-fade-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
       @keyframes igsa-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .4; } }
       @keyframes igsa-shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+
+      #${ROOT_ID} .igsa-skeleton { display: flex; flex-direction: column; gap: 24px; }
+      #${ROOT_ID} .igsa-skeleton-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+      #${ROOT_ID} .igsa-skeleton-card {
+        padding: 16px; border-radius: 12px; background: var(--igsa-surface); border: 1px solid var(--igsa-border);
+        display: flex; flex-direction: column; gap: 8px;
+      }
+      #${ROOT_ID} .igsa-skeleton-line {
+        border-radius: 6px; height: 14px;
+        background: linear-gradient(90deg, var(--igsa-surface-2) 25%, var(--igsa-bg) 50%, var(--igsa-surface-2) 75%);
+        background-size: 200% 100%; animation: igsa-shimmer 1.5s ease-in-out infinite;
+      }
 
       @keyframes igsa-fab-pulse {
         0%, 100% { box-shadow: 0 0 20px rgba(124,92,255,.4), 0 16px 48px rgba(124,92,255,.28); }

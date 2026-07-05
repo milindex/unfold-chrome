@@ -58,9 +58,9 @@
 
 ### Components
 
-- [ ] Skeleton loaders
+- [x] Skeleton loaders
 - [x] Empty states
-- [ ] Better loading states
+- [x] Better loading states
 - [ ] Better animations
 - [x] Count-up number animations
 - [x] Hover micro-interactions
