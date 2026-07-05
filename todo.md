@@ -49,10 +49,10 @@
 
 - [x] Redesign dashboard hierarchy
 - [x] Reduce border density
-- [ ] Improve spacing scale
-- [ ] Improve typography hierarchy
+- [x] Improve spacing scale
+- [x] Improve typography hierarchy
 - [x] Compact statistic cards
-- [ ] Better responsive layout
+- [x] Better responsive layout
 
 ---
 

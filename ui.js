@@ -1776,10 +1776,10 @@ function renderExports() {
       #${ROOT_ID} .igsa-main { flex: 1; display: flex; flex-direction: column; overflow: hidden; position: relative; }
       #${ROOT_ID} .igsa-main__head {
         display: flex; justify-content: space-between; align-items: center;
-        height: 80px; padding: 0 32px; border-bottom: 1px solid var(--igsa-border); box-sizing: border-box;
+        height: 80px; padding: 0 28px; border-bottom: 1px solid var(--igsa-border); box-sizing: border-box;
       }
       #${ROOT_ID} .igsa-modal__actions { display: flex; align-items: center; gap: 8px; }
-      #${ROOT_ID} .igsa-modal__body { flex: 1; overflow-y: auto; padding: 24px 32px; display: flex; flex-direction: column; }
+      #${ROOT_ID} .igsa-modal__body { flex: 1; overflow-y: auto; padding: 24px 24px 28px; display: flex; flex-direction: column; }
       
       /* Buttons */
       #${ROOT_ID} .igsa-btn {
@@ -1805,21 +1805,21 @@ function renderExports() {
         border: 1px solid rgba(124,92,255,0.2); margin-bottom: 24px;
       }
       #${ROOT_ID} .igsa-hero-title { font-size: 14px; color: var(--igsa-brand-primary); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; margin-bottom: 8px; }
-      #${ROOT_ID} .igsa-hero-value { font-size: 36px; font-weight: 700; display: flex; align-items: baseline; gap: 12px; }
-      #${ROOT_ID} .igsa-hero-badge { font-size: 14px; padding: 4px 8px; border-radius: 6px; font-weight: 600; }
+      #${ROOT_ID} .igsa-hero-value { font-size: 36px; font-weight: 700; display: flex; align-items: baseline; gap: 12px; line-height: 1.2; }
+      #${ROOT_ID} .igsa-hero-badge { font-size: 14px; padding: 4px 10px; border-radius: 6px; font-weight: 600; }
       #${ROOT_ID} .igsa-hero-badge.excellent { background: rgba(74,222,128,0.15); color: var(--igsa-success); }
       #${ROOT_ID} .igsa-hero-badge.poor { background: rgba(248,113,113,0.15); color: var(--igsa-danger); }
-      #${ROOT_ID} .igsa-hero-sub { margin-top: 8px; color: var(--igsa-neutral); font-size: 13px; }
+      #${ROOT_ID} .igsa-hero-sub { margin-top: 6px; color: var(--igsa-neutral); font-size: 13px; }
 
       /* Stats Grid */
-      #${ROOT_ID} .igsa-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 24px; }
+      #${ROOT_ID} .igsa-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
       #${ROOT_ID} .igsa-stat {
-        padding: 16px; border-radius: 12px; background: var(--igsa-surface); border: 1px solid var(--igsa-border);
-        display: flex; flex-direction: column; gap: 8px; transition: transform .2s, border-color .2s; cursor: pointer;
+        padding: 18px 16px; border-radius: 12px; background: var(--igsa-surface); border: 1px solid var(--igsa-border);
+        display: flex; flex-direction: column; gap: 6px; transition: transform .2s, border-color .2s; cursor: pointer;
       }
       #${ROOT_ID} .igsa-stat:hover { transform: translateY(-2px); border-color: rgba(255,255,255,0.15); }
-      #${ROOT_ID} .igsa-stat-label { font-size: 13px; color: var(--igsa-neutral); font-weight: 500; }
-      #${ROOT_ID} .igsa-stat-val { font-size: 24px; font-weight: 600; }
+      #${ROOT_ID} .igsa-stat-label { font-size: 12px; color: var(--igsa-neutral); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+      #${ROOT_ID} .igsa-stat-val { font-size: 26px; font-weight: 700; line-height: 1.2; }
 
       /* User Row */
       #${ROOT_ID} .igsa-user {
@@ -2349,18 +2349,16 @@ function renderExports() {
       @media (min-width: 640px) {
         #${FAB_ID} .igsa-launcher__text { display: inline; }
         #${ROOT_ID} .igsa-modal__head { padding: 64px 28px 16px; gap: 16px; }
-        #${ROOT_ID} .igsa-modal__body { padding: 20px 28px 28px; }
+        #${ROOT_ID} .igsa-modal__body { padding: 24px 28px 28px; }
         #${ROOT_ID} h2 { font-size: 24px; }
       }
 
       /* Desktop+ */
       @media (min-width: 1024px) {
-        #${ROOT_ID} .igsa-modal__head { padding: 68px 32px 16px; }
-        #${ROOT_ID} .igsa-modal__body { padding: 24px 32px 32px; }
+        #${ROOT_ID} .igsa-modal__head { padding: 68px 28px 16px; }
+        #${ROOT_ID} .igsa-modal__body { padding: 28px 28px 32px; }
         #${ROOT_ID} h2 { font-size: 26px; }
-        #${ROOT_ID} .igsa-stat__value { font-size: 26px; }
-        #${ROOT_ID} .igsa-input { padding: 13px 14px; }
-        #${ROOT_ID} .igsa-btn { padding: 12px 16px; }
+        #${ROOT_ID} .igsa-stat-val { font-size: 28px; }
       }
 
       /* Welcome overlay */
@@ -2398,7 +2396,7 @@ function renderExports() {
       #unfold-welcome__card::-webkit-scrollbar-thumb { background: rgba(255,255,255,.12); border-radius: 999px; }
 
       /* Journal UI */
-      #${ROOT_ID} .igsa-overview-stack { display: flex; flex-direction: column; gap: 18px; }
+      #${ROOT_ID} .igsa-overview-stack { display: flex; flex-direction: column; gap: 20px; }
       #${ROOT_ID} .igsa-main__footer {
         display: flex;
         padding: 0 24px;
