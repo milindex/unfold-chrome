@@ -19,6 +19,14 @@ function runAnalysisBg() {
   chrome.runtime.sendMessage({ type: "START_ANALYSIS", settings: state.settings });
 }
 
+  async function refreshAccountHistory(username, fallbackAnalysis) {
+    if (!username) return;
+    const nextAccount = state.account ? { ...state.account } : { username };
+    nextAccount.username = nextAccount.username || username;
+    nextAccount.history = await loadAccountHistory(username, fallbackAnalysis);
+    state.account = nextAccount;
+  }
+
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (msg.type === "PROGRESS_UPDATE") {
     state.fetchProgress = msg.payload;
@@ -34,12 +42,19 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     state.loading = false;
     state.bgRunning = false;
     setBgBadge(false);
-    if (state.open) {
-      clearNotices();
-      updateModalContent();
-    } else {
-      showToast("Analysis complete in background");
+    if (state.account) {
+      state.account.followerCount = msg.payload?.counts?.followers ?? state.account.followerCount;
+      state.account.followingCount = msg.payload?.counts?.followings ?? state.account.followingCount;
+      state.accountCheckedAt = Date.now();
     }
+    refreshAccountHistory(msg.payload?.account?.username, msg.payload).then(() => {
+      if (state.open) {
+        clearNotices();
+        updateModalContent();
+      } else {
+        showToast("Analysis complete in background");
+      }
+    });
   } else if (msg.type === "ANALYSIS_ERROR") {
     state.loading = false;
     state.bgRunning = false;

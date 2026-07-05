@@ -7,15 +7,21 @@ if (!window.__IG_STATS_ANALYSER__) {
   async function bootstrap() {
     injectStyles();
     watchRouteChanges();
-
-    const cached = await getCachedAnalysis("");
     // try to restore from cache on startup
     try {
-      state.account = await getLoggedInAccount();
+      state.account = await resolveAccount();
+      state.accountCheckedAt = Date.now();
     } catch { /* not logged in */ }
+
+    if (!state.account?.username) {
+      try {
+        state.account = await getLoggedInAccount();
+      } catch { /* not logged in */ }
+    }
 
     if (state.account?.username) {
       const analysis = await getCachedAnalysis(state.account.username);
+      state.account.history = await loadAccountHistory(state.account.username, analysis);
       if (analysis) {
         state.result = {
           account: analysis.account,

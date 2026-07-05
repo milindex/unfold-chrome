@@ -94,6 +94,61 @@ console.log('##%UNFOLD loaded: ui.js');
     }
   }
 
+  const LIVE_COUNT_TTL_MS = 60000;
+
+  // Refresh live profile counts sparingly so the header can decide whether a new scan is needed.
+  async function refreshLiveAccountCounts(force) {
+    const username = state.account?.username || state.result?.account?.username;
+    if (!username || state.loading) return state.account;
+    const now = Date.now();
+    const hasFreshCounts = state.accountCheckedAt && (now - state.accountCheckedAt) < LIVE_COUNT_TTL_MS
+      && Number.isFinite(state.account?.followerCount) && Number.isFinite(state.account?.followingCount);
+    if (!force && hasFreshCounts) return state.account;
+    if (state.accountSyncPromise) return state.accountSyncPromise;
+
+    state.accountSyncPromise = getProfileMeta(username).then((meta) => {
+      const nextAccount = state.account ? { ...state.account } : { username };
+      nextAccount.username = username;
+      nextAccount.userId = nextAccount.userId || meta.userId;
+      nextAccount.followerCount = meta.followerCount;
+      nextAccount.followingCount = meta.followingCount;
+      state.account = nextAccount;
+      state.accountCheckedAt = Date.now();
+      if (state.open && !state.loading) updateModalContent();
+      return nextAccount;
+    }).catch(() => state.account).finally(() => {
+      state.accountSyncPromise = null;
+    });
+
+    return state.accountSyncPromise;
+  }
+
+  function getHeaderAccountStatus() {
+    const accountLabel = state.result?.account?.username || state.account?.username || "";
+    if (!accountLabel) return { show: false, text: "" };
+    if (!state.result) {
+      return { show: false, text: "" };
+    }
+
+    const followerCount = state.account?.followerCount;
+    const followingCount = state.account?.followingCount;
+    if (!Number.isFinite(followerCount) || !Number.isFinite(followingCount)) {
+      const checking = state.accountSyncPromise ? " · Checking live counts..." : "";
+      return { show: true, text: `@${accountLabel}${checking}`, badge: "Checking", needsReanalyze: false };
+    }
+
+    const analyzedFollowers = state.result.counts?.followers ?? 0;
+    const analyzedFollowing = state.result.counts?.followings ?? 0;
+    const needsReanalyze = followerCount !== analyzedFollowers || followingCount !== analyzedFollowing;
+    const status = needsReanalyze ? "Re-analyze needed" : "Up to date";
+    return {
+      show: true,
+      text: `@${accountLabel} · Live ${formatNumber(followerCount)} followers, ${formatNumber(followingCount)} following · ${status}`,
+      badge: status,
+      needsReanalyze,
+    };
+  }
+
   // ─── API ───────────────────────────────────────────────────────────────────
 
   function invalidateFilterCache() {
@@ -108,6 +163,35 @@ console.log('##%UNFOLD loaded: ui.js');
     } : null;
   }
 
+  // Build every relationship tab from one source of truth so counts and rows stay aligned.
+  function getListByCategory(tab) {
+    if (!state.result) return [];
+    const { followers, followings } = state.result;
+    const followerSet = new Set();
+    const followingSet = new Set();
+    for (let i = 0; i < followers.length; i++) followerSet.add(followers[i].username);
+    for (let i = 0; i < followings.length; i++) followingSet.add(followings[i].username);
+
+    if (tab === "followers") return followers;
+    if (tab === "followings") return followings;
+
+    const list = [];
+    if (tab === "mutual") {
+      for (let i = 0; i < followings.length; i++) {
+        if (followerSet.has(followings[i].username)) list.push(followings[i]);
+      }
+    } else if (tab === "dontFollowMeBack") {
+      for (let i = 0; i < followings.length; i++) {
+        if (!followerSet.has(followings[i].username)) list.push(followings[i]);
+      }
+    } else if (tab === "iDontFollowBack") {
+      for (let i = 0; i < followers.length; i++) {
+        if (!followingSet.has(followers[i].username)) list.push(followers[i]);
+      }
+    }
+    return list;
+  }
+
   function getActiveList() {
     if (!state.result || state.activeTab === "overview") return [];
 
@@ -115,42 +199,7 @@ console.log('##%UNFOLD loaded: ui.js');
     const cacheKey = `${state.activeTab}\u0000${q}`;
     if (state.filterCache?.key === cacheKey) return state.filterCache.list;
 
-    const all = state.result;
-    const followers = all.followers;
-    const followings = all.followings;
-    const followerSet = new Set();
-    const followingSet = new Set();
-
-    for (let i = 0; i < followers.length; i++) followerSet.add(followers[i].username);
-    for (let i = 0; i < followings.length; i++) followingSet.add(followings[i].username);
-
-    let base;
-    switch (state.activeTab) {
-      case "followers": base = followers; break;
-      case "followings": base = followings; break;
-      case "mutual": {
-        base = [];
-        for (let i = 0; i < followings.length; i++) {
-          if (followerSet.has(followings[i].username)) base.push(followings[i]);
-        }
-        break;
-      }
-      case "dontFollowMeBack": {
-        base = [];
-        for (let i = 0; i < followings.length; i++) {
-          if (!followerSet.has(followings[i].username)) base.push(followings[i]);
-        }
-        break;
-      }
-      case "iDontFollowBack": {
-        base = [];
-        for (let i = 0; i < followers.length; i++) {
-          if (!followingSet.has(followers[i].username)) base.push(followers[i]);
-        }
-        break;
-      }
-      default: base = [];
-    }
+    const base = getListByCategory(state.activeTab);
 
     if (!q) {
       state.filterCache = { key: cacheKey, list: base };
@@ -215,33 +264,6 @@ console.log('##%UNFOLD loaded: ui.js');
     showToast(`Exported ${list.length} rows`);
   }
 
-  function getListByCategory(tab) {
-    if (!state.result) return [];
-    const { followers, followings } = state.result;
-    const followerSet = new Set();
-    const followingSet = new Set();
-    for (let i = 0; i < followers.length; i++) followerSet.add(followers[i].username);
-    for (let i = 0; i < followings.length; i++) followingSet.add(followings[i].username);
-
-    if (tab === "followers") return followers;
-    if (tab === "followings") return followings;
-    const list = [];
-    if (tab === "mutual") {
-      for (let i = 0; i < followings.length; i++) {
-        if (followerSet.has(followings[i].username)) list.push(followings[i]);
-      }
-    } else if (tab === "dontFollowMeBack") {
-      for (let i = 0; i < followings.length; i++) {
-        if (!followerSet.has(followings[i].username)) list.push(followings[i]);
-      }
-    } else if (tab === "iDontFollowBack") {
-      for (let i = 0; i < followers.length; i++) {
-        if (!followingSet.has(followers[i].username)) list.push(followers[i]);
-      }
-    }
-    return list;
-  }
-
   function exportFullReportCsv() {
     if (!state.result) return;
     const headers = "category,username,full_name,id,profile_url,is_verified,is_private";
@@ -268,6 +290,8 @@ console.log('##%UNFOLD loaded: ui.js');
   let _headerActions = null;
   let _bodyEl = null;
   let _footerEl = null;
+  let _infiniteObserver = null;
+  let _footerSlideTimer = null;
 
   function ensureRoot() {
     let root = document.getElementById(ROOT_ID);
@@ -298,8 +322,8 @@ console.log('##%UNFOLD loaded: ui.js');
               <button class="igsa-nav-item" data-action="tab" data-tab="followers">Followers</button>
               <button class="igsa-nav-item" data-action="tab" data-tab="followings">Following</button>
               <button class="igsa-nav-item" data-action="tab" data-tab="mutual">Mutual</button>
-              <button class="igsa-nav-item" data-action="tab" data-tab="dontFollowMeBack">Don't Follow Back</button>
-              <button class="igsa-nav-item" data-action="tab" data-tab="iDontFollowBack">I Don't Follow Back</button>
+              <button class="igsa-nav-item" data-action="tab" data-tab="dontFollowMeBack">Don't Follow You Back</button>
+              <button class="igsa-nav-item" data-action="tab" data-tab="iDontFollowBack">You Don't Follow Back</button>
               <button class="igsa-nav-item" data-action="tab" data-tab="journal">Journal</button>
             </nav>
             <div class="igsa-sidebar__bottom">
@@ -313,7 +337,7 @@ console.log('##%UNFOLD loaded: ui.js');
               <div class="igsa-modal__actions"></div>
             </header>
             <div class="igsa-modal__body"></div>
-            <footer class="igsa-main__footer" style="display:none; padding: 0 24px; border-top: 1px solid var(--igsa-border); flex-direction: column; justify-content: center; height: 60px; box-sizing: border-box; overflow: hidden;">
+            <footer class="igsa-main__footer" style="display:none;">
               <div class="igsa-footer-active" style="display: none; flex-direction: column; gap: 6px; width: 100%;">
                 <div style="display:flex; justify-content:space-between; align-items:flex-end;">
                    <div style="font-weight:600; font-size:13px; color:var(--igsa-brand-primary);">Analyzing Account</div>
@@ -328,14 +352,27 @@ console.log('##%UNFOLD loaded: ui.js');
                   <div class="igsa-footer-pct" style="font-weight:600; font-size:12px;">0%</div>
                 </div>
               </div>
-              <div class="igsa-footer-idle" style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
-                 <div>
-                   <div style="font-weight:600; font-size:14px; margin-bottom: 2px;">Analysis Complete</div>
-                   <div class="igsa-footer-last-activity" style="font-size:12px; color:var(--igsa-muted);">Last activity: -</div>
-                 </div>
-                 <div style="font-size:12px; color:var(--igsa-muted);">Unfold v2.0.5</div>
-              </div>
-            </footer>
+              <div class="igsa-footer-idle" style="display: flex; width: 100%;">
+                 <div class="igsa-footer-slider" style="flex:1;">
+                   <div class="igsa-footer-slider-track">
+                     <section class="igsa-footer-slide">
+                       <div class="igsa-footer-slide__meta">
+                         <div class="igsa-footer-slide__title">Analysis Complete</div>
+                         <div class="igsa-footer-last-activity">Last activity: -</div>
+                       </div>
+                       <div class="igsa-footer-slide__badge">Unfold v2.0.5</div>
+                     </section>
+                     <section class="igsa-footer-slide igsa-footer-sync-slide is-fresh">
+                       <div class="igsa-footer-slide__meta">
+                         <div class="igsa-footer-slide__title">Live account check</div>
+                         <div class="igsa-footer-sync-text">Waiting for account status...</div>
+                       </div>
+                       <div class="igsa-footer-sync-badge">Ready</div>
+                     </section>
+                   </div>
+                  </div>
+               </div>
+             </footer>
           </main>
           
           <div class="igsa-cmd-overlay" style="display:none;" data-action="cmd-bg">
@@ -562,6 +599,8 @@ console.log('##%UNFOLD loaded: ui.js');
     _footerEl = null;
     _rootEl = null;
     state.modalRefs = null;
+    if (_infiniteObserver) { _infiniteObserver.disconnect(); _infiniteObserver = null; }
+    clearInterval(_footerSlideTimer);
   }
 
   function updateModalContent() {
@@ -572,7 +611,7 @@ console.log('##%UNFOLD loaded: ui.js');
     const isSettings = state.panel === "settings";
     const isExports = state.panel === "exports";
     const notMain = isSettings || isExports;
-    const accountLabel = state.result?.account?.username || state.account?.username || "";
+    const headerStatus = getHeaderAccountStatus();
 
     // Sidebar Active State
     const tabs = _modalEl.querySelectorAll(".igsa-sidebar__nav .igsa-nav-item");
@@ -581,19 +620,14 @@ console.log('##%UNFOLD loaded: ui.js');
     // Update Main Title
     const titles = {
       overview: "Overview", followers: "Followers", followings: "Following",
-      mutual: "Mutual", dontFollowMeBack: "Don't Follow Back", iDontFollowBack: "I Don't Follow Back", journal: "Account Journal"
+      mutual: "Mutual", dontFollowMeBack: "Don't Follow You Back", iDontFollowBack: "You Don't Follow Back", journal: "Account Journal"
     };
     _headerH2.textContent = isSettings ? "Settings" : isExports ? "Exports" : state.bgRunning ? "Analyzing…" : (titles[state.activeTab] || "Overview");
 
-    if (accountLabel && notMain) {
-      _headerSub.textContent = `@${accountLabel}`;
-      _headerSub.hidden = false;
-    } else {
-      _headerSub.hidden = true;
-    }
+    _headerSub.hidden = true;
 
     _headerActions.innerHTML = `
-      ${!notMain && state.result ? `<button type="button" class="igsa-btn igsa-btn--primary" data-action="reanalyze" ${state.bgRunning && state.loading ? "disabled" : ""}>${state.bgRunning && state.loading ? "Analyzing..." : "Re-analyze"}</button>` : ""}
+      ${!notMain && state.result ? `<button type="button" class="igsa-btn igsa-btn--primary" data-action="reanalyze" ${state.bgRunning && state.loading ? "disabled" : ""}>${state.bgRunning && state.loading ? "Analyzing..." : (headerStatus.needsReanalyze ? "Re-analyze Needed" : "Re-analyze")}</button>` : ""}
       ${!notMain && state.result ? `<button type="button" class="igsa-btn" data-action="exports">Export</button>` : ""}
       ${notMain ? `<button type="button" class="igsa-btn" data-action="back">← Back</button>` : ""}
       <button type="button" class="igsa-icon-btn" data-action="close" title="Close" style="margin-left: 8px;">✕</button>
@@ -636,12 +670,9 @@ console.log('##%UNFOLD loaded: ui.js');
             _footerEl.style.display = "flex";
             const activeEl = _footerEl.querySelector(".igsa-footer-active");
             const idleEl = _footerEl.querySelector(".igsa-footer-idle");
-            const timeEl = _footerEl.querySelector(".igsa-footer-last-activity");
             if (activeEl) activeEl.style.display = "none";
             if (idleEl) idleEl.style.display = "flex";
-            if (timeEl && state.result.analyzedAt) {
-               timeEl.textContent = `Last activity: ${new Date(state.result.analyzedAt).toLocaleString()}`;
-            }
+            updateFooterUI();
          } else {
             _footerEl.style.display = "none";
          }
@@ -657,6 +688,7 @@ console.log('##%UNFOLD loaded: ui.js');
     invalidateFilterCache();
     ensureModalSkeleton();
     updateModalContent();
+    refreshLiveAccountCounts(false);
     document.body.style.overflow = "hidden";
   }
 
@@ -736,9 +768,7 @@ console.log('##%UNFOLD loaded: ui.js');
          state.modalRefs.footerTimeout = setTimeout(() => {
            if (state.modalRefs.footerActiveEl) state.modalRefs.footerActiveEl.style.display = "none";
            if (state.modalRefs.footerIdleEl) state.modalRefs.footerIdleEl.style.display = "flex";
-           if (state.modalRefs.footerTimeEl && state.result && state.result.analyzedAt) {
-             state.modalRefs.footerTimeEl.textContent = `Last activity: ${new Date(state.result.analyzedAt).toLocaleString()}`;
-           }
+           updateFooterUI();
          }, 5000);
        }
     }
@@ -772,20 +802,134 @@ console.log('##%UNFOLD loaded: ui.js');
     state.modalRefs.toastEl.classList.toggle("is-visible", Boolean(text));
   }
 
+  function updateFooterUI() {
+    if (!_footerEl) return;
+    const idleEl = _footerEl.querySelector(".igsa-footer-idle");
+    if (!idleEl || !state.result) return;
+    const trackEl = idleEl.querySelector(".igsa-footer-slider-track");
+    const syncSlideEl = idleEl.querySelector(".igsa-footer-sync-slide");
+    const syncTextEl = idleEl.querySelector(".igsa-footer-sync-text");
+    const syncBadgeEl = idleEl.querySelector(".igsa-footer-sync-badge");
+    const timeEl = idleEl.querySelector(".igsa-footer-last-activity");
+    const status = getHeaderAccountStatus();
+
+    if (timeEl && state.result.analyzedAt) {
+      timeEl.textContent = `Last activity: ${new Date(state.result.analyzedAt).toLocaleString()}`;
+    }
+
+    if (status.show && syncSlideEl && syncTextEl && syncBadgeEl) {
+      syncTextEl.textContent = status.text;
+      syncBadgeEl.textContent = status.badge || "Ready";
+      syncSlideEl.classList.toggle("is-stale", Boolean(status.needsReanalyze));
+      syncSlideEl.classList.toggle("is-fresh", !status.needsReanalyze);
+      trackEl?.classList.add("has-secondary");
+      if (status.badge === "Up to date") {
+        startFooterSlider();
+      } else {
+        clearInterval(_footerSlideTimer);
+      }
+    } else {
+      trackEl?.classList.remove("has-secondary");
+      clearInterval(_footerSlideTimer);
+    }
+  }
+
+  function startFooterSlider() {
+    clearInterval(_footerSlideTimer);
+    const track = _footerEl?.querySelector(".igsa-footer-slider-track");
+    if (!track) return;
+    const slides = track.querySelectorAll(".igsa-footer-slide");
+    if (slides.length < 2) return;
+    _footerSlideTimer = setInterval(() => {
+      track.classList.toggle("has-secondary");
+    }, 6000);
+  }
+
   const ROW_HEIGHT = 62;
 
+  function formatJournalTimestamp(timestamp) {
+    const date = new Date(timestamp);
+    if (Number.isNaN(date.getTime())) return "Recent activity";
+    return date.toLocaleString();
+  }
+
+  function renderJournalUsers(users) {
+    return users.map((user) => `
+      <a href="/${esc(user.username)}/" target="_blank" class="igsa-j-user">
+        <img src="${esc(user.profile_pic_url || "")}" alt="" loading="lazy" />
+        <span>${esc(user.username)}</span>
+      </a>
+    `).join("");
+  }
+
+  function renderJournalGroup(title, className, users) {
+    if (!users.length) return "";
+    return `
+      <section class="igsa-journal-group">
+        <div class="igsa-journal-group-title ${className}">${title} · ${formatNumber(users.length)}</div>
+        <div class="igsa-journal-users">${renderJournalUsers(users)}</div>
+      </section>
+    `;
+  }
+
+  // Render history from normalized entries so both old and new snapshots remain readable.
   function renderJournal() {
-    return `<div class="igsa-empty">
-      <h3 style="margin-bottom:8px">📖 Account Journal</h3>
-      <p style="color:var(--igsa-neutral);max-width:320px;margin:0 auto;line-height:1.5;font-size:14px">
-        No history yet.<br><br>
-        Run another scan tomorrow. We'll automatically detect:<br>
-        • New followers<br>
-        • Lost followers<br>
-        • New following<br>
-        • Unfollowed accounts
-      </p>
-    </div>`;
+    const history = Array.isArray(state.account?.history) ? state.account.history : [];
+    if (!history.length) {
+      return `<div class="igsa-empty">
+        <h3 style="margin-bottom:8px">📖 Account Journal</h3>
+        <p style="color:var(--igsa-neutral);max-width:320px;margin:0 auto;line-height:1.5;font-size:14px">
+          No history yet.<br><br>
+          Run another scan tomorrow. We'll automatically detect:<br>
+          • New followers<br>
+          • Lost followers<br>
+          • New following<br>
+          • Unfollowed accounts
+        </p>
+      </div>`;
+    }
+
+    const entries = history.slice().reverse().map((entry) => {
+      const diff = entry.diff || createEmptyDiff();
+      const groups = [
+        renderJournalGroup("New followers", "igsa-text-green", diff.gainedFollowers || []),
+        renderJournalGroup("Lost followers", "igsa-text-red", diff.lostFollowers || []),
+        renderJournalGroup("New following", "igsa-text-blue", diff.gainedFollowing || []),
+        renderJournalGroup("Unfollowed by me", "igsa-text-orange", diff.lostFollowing || []),
+      ].filter(Boolean).join("");
+      const counts = entry.counts;
+      const summary = counts ? `
+        <div class="igsa-journal-summary">
+          <span>Followers ${formatNumber(counts.followers || 0)}</span>
+          <span>Following ${formatNumber(counts.followings || 0)}</span>
+          <span>Mutual ${formatNumber(counts.mutual || 0)}</span>
+        </div>
+      ` : "";
+      const body = groups || `<div class="igsa-journal-empty">Snapshot saved. No relationship changes detected.</div>`;
+      return `
+        <section class="igsa-journal-entry">
+          <div class="igsa-journal-date">
+            <span>${formatJournalTimestamp(entry.timestamp)}</span>
+            ${counts ? `<span>${formatNumber(counts.mutual || 0)} mutual</span>` : ""}
+          </div>
+          ${summary}
+          <div class="igsa-journal-changes">${body}</div>
+        </section>
+      `;
+    }).join("");
+
+    return `
+      <section class="igsa-journal-shell">
+        <div class="igsa-journal-head">
+          <div>
+            <div class="igsa-journal-kicker">Account Journal</div>
+            <h3 class="igsa-journal-title">Relationship timeline</h3>
+          </div>
+          <div class="igsa-journal-pill">${formatNumber(history.length)} scans</div>
+        </div>
+        <div class="igsa-journal-timeline">${entries}</div>
+      </section>
+    `;
   }
 
   function renderMainBody() {
@@ -803,6 +947,10 @@ console.log('##%UNFOLD loaded: ui.js');
       </div>`;
     }
 
+    return `<div data-list-panel>${renderListPanelContent()}</div>`;
+  }
+
+  function renderListPanelContent() {
     const bodyParts = [];
 
     if (state.activeTab !== "overview" && state.activeTab !== "journal") {
@@ -813,13 +961,13 @@ console.log('##%UNFOLD loaded: ui.js');
     }
 
     bodyParts.push(renderUserList());
-
     return bodyParts.join("");
   }
 
   function renderOverview() {
     const { counts } = state.result;
-    const { history } = state.account;
+    const history = Array.isArray(state.account?.history) ? state.account.history : [];
+    const headerStatus = getHeaderAccountStatus();
     
     let fbRateVal = counts.followings > 0 ? (counts.mutual / counts.followings) * 100 : 0;
     let fbRate = fbRateVal > 0 ? fbRateVal.toFixed(1) : "--";
@@ -831,8 +979,9 @@ console.log('##%UNFOLD loaded: ui.js');
     else if (fbRateVal === 0) { healthLabel = "Pending"; healthClass = "good"; }
 
     let trendHtml = "Run another scan tomorrow to see trends";
-    if (history && history.length > 1) {
-       const prev = history[history.length - 2].counts;
+    const snapshots = history.filter((entry) => entry?.counts);
+    if (snapshots.length > 1) {
+       const prev = snapshots[snapshots.length - 2].counts;
        if (prev.followings > 0) {
            const diff = fbRateVal - (prev.mutual / prev.followings * 100);
            if (diff > 0) trendHtml = `▲ +${diff.toFixed(1)}% compared to last scan`;
@@ -842,14 +991,15 @@ console.log('##%UNFOLD loaded: ui.js');
     }
 
     return `
-      <div class="igsa-hero">
-        <div class="igsa-hero-title">Account Health</div>
-        <div class="igsa-hero-value">
-           <span>${fbRate !== "--" ? `${fbRate}% Follow-back` : "No Data"}</span>
-           <span class="igsa-hero-badge ${healthClass}">${healthLabel}</span>
+      <section class="igsa-overview-stack">
+        <div class="igsa-hero">
+          <div class="igsa-hero-title">Account Health</div>
+          <div class="igsa-hero-value">
+             <span>${fbRate !== "--" ? `${fbRate}% Follow-back` : "No Data"}</span>
+             <span class="igsa-hero-badge ${healthClass}">${healthLabel}</span>
+          </div>
+          <div class="igsa-hero-sub">${trendHtml}</div>
         </div>
-        <div class="igsa-hero-sub">${trendHtml}</div>
-      </div>
       <div class="igsa-stats">
         <div class="igsa-stat" data-action="tab" data-tab="followers">
           <div class="igsa-stat-label">Followers</div>
@@ -872,6 +1022,7 @@ console.log('##%UNFOLD loaded: ui.js');
           <div class="igsa-stat-val" style="color:var(--igsa-danger)">${formatNumber(counts.iDontFollowBack || 0)}</div>
         </div>
       </div>
+      </section>
     `;
   }
 
@@ -889,7 +1040,7 @@ console.log('##%UNFOLD loaded: ui.js');
 
     return `
       <div class="igsa-list">${html.join("")}</div>
-      ${remaining > 0 ? `<button type="button" class="igsa-btn igsa-btn--ghost igsa-load-more" data-action="load-more" style="width:100%;margin-top:12px;">Load ${formatNumber(Math.min(getRuntimeConfig().listChunk, remaining))} more · ${formatNumber(remaining)} left</button>` : ""}`;
+      ${remaining > 0 ? `<div data-sentinel style="height:1px;"></div>` : ""}`;
   }
 
 function renderUserRow(user) {
@@ -974,8 +1125,8 @@ function renderUserRow(user) {
       { key: "overview", label: "Overview", value: null, accent: "var(--igsa-text)" },
       { key: "followers", label: "Followers", value: counts.followers, accent: "#60a5fa" },
       { key: "followings", label: "Following", value: counts.followings, accent: "#c084fc" },
-      { key: "dontFollowMeBack", label: "Don't follow back", value: counts.dontFollowMeBack, accent: "#fb923c" },
-      { key: "iDontFollowBack", label: "You don't follow", value: counts.iDontFollowBack, accent: "#f87171" },
+      { key: "dontFollowMeBack", label: "Don't follow you back", value: counts.dontFollowMeBack, accent: "#fb923c" },
+      { key: "iDontFollowBack", label: "You don't follow back", value: counts.iDontFollowBack, accent: "#f87171" },
       { key: "mutual", label: "Mutual", value: counts.mutual, accent: "#4ade80" },
       { key: "journal", label: "Journal", value: null, accent: "#fde047" },
     ];
@@ -999,8 +1150,8 @@ function renderExports() {
             {value: "all", label: "All Data (Combined)"},
             {value: "followers", label: "Followers List"},
             {value: "followings", label: "Following List"},
-            {value: "dontFollowMeBack", label: "Don't Follow Me Back"},
-            {value: "iDontFollowBack", label: "I Don't Follow Back"},
+            {value: "dontFollowMeBack", label: "Don't Follow You Back"},
+            {value: "iDontFollowBack", label: "You Don't Follow Back"},
             {value: "mutual", label: "Mutual Followers"}
           ], state.exportType || "all")}
         </label>
@@ -1104,18 +1255,7 @@ function renderExports() {
       </div>`;
     }
 
-    const bodyParts = [];
-
-    if (state.activeTab !== "overview" && state.activeTab !== "journal") {
-      bodyParts.push(`<div class="igsa-toolbar">
-        <input type="search" class="igsa-input" placeholder="Search users... ⌘K" value="${esc(state.search)}" data-action="search" />
-        <button type="button" class="igsa-btn" data-action="copy">Copy</button>
-      </div>`);
-    }
-
-    bodyParts.push(renderUserList());
-
-    return bodyParts.join("");
+    return `<div data-list-panel>${renderListPanelContent()}</div>`;
   }
 
 
@@ -1130,8 +1270,8 @@ function renderExports() {
       followersBarEl: root.querySelector(".igsa-track:nth-child(1) .igsa-track__fill"),
       followingBarEl: root.querySelector(".igsa-track:nth-child(2) .igsa-track__fill"),
       toastEl: root.querySelector(".igsa-toast"),
-      listWrap: root.querySelector(".igsa-list"),
-      footerEl: root.querySelector(".igsa-footer"),
+      listWrap: root.querySelector("[data-list-panel]"),
+      footerEl: root.querySelector(".igsa-main__footer"),
       searchEl: root.querySelector('[data-action="search"]'),
       noticeEl: root.querySelector("[data-notices]"),
     };
@@ -1154,9 +1294,25 @@ function renderExports() {
 
   function updateListPanel() {
     if (!state.modalRefs?.listWrap) return;
-    state.modalRefs.listWrap.innerHTML = renderUserList();
-    bindListEvents(state.modalRefs.root);
+    state.modalRefs.listWrap.innerHTML = renderListPanelContent();
+    state.modalRefs.searchEl = state.modalRefs.root.querySelector('[data-action="search"]');
+    bindPerElementEvents(state.modalRefs.root);
     updateFooterUI();
+
+    if (_infiniteObserver) _infiniteObserver.disconnect();
+    const sentinel = state.modalRefs.listWrap.querySelector('[data-sentinel]');
+    if (sentinel) {
+      _infiniteObserver = new IntersectionObserver((entries) => {
+        if (entries[0].isIntersecting) {
+          const list = getActiveList();
+          if (state.renderLimit < list.length) {
+            state.renderLimit += getRuntimeConfig().listChunk;
+            updateListPanel();
+          }
+        }
+      }, { rootMargin: '400px' });
+      _infiniteObserver.observe(sentinel);
+    }
   }
 
   // ─── Event Binding ─────────────────────────────────────────────────────────
@@ -1224,12 +1380,15 @@ function renderExports() {
 
     bindListEvents(root);
 
-    // Close dropdown menus on outside click
-    document.addEventListener("click", (e) => {
-      if (!e.target.closest("[data-dropdown]")) {
-        document.querySelectorAll(".igsa-dropdown__menu.is-open").forEach((m) => m.classList.remove("is-open"));
-      }
-    });
+    // Attach the global outside-click handler once to avoid duplicate listeners on re-render.
+    if (!window.__igsaDocClickAttached) {
+      window.__igsaDocClickAttached = true;
+      document.addEventListener("click", (e) => {
+        if (!e.target.closest("[data-dropdown]")) {
+          document.querySelectorAll(".igsa-dropdown__menu.is-open").forEach((m) => m.classList.remove("is-open"));
+        }
+      });
+    }
   }
 
   document.addEventListener("keydown", (e) => {
@@ -1627,6 +1786,56 @@ function renderExports() {
       }
       #${ROOT_ID} .igsa-toast.is-visible { opacity: 1; transform: translateY(0); }
 
+      /* Footer */
+      #${ROOT_ID} .igsa-main__footer {
+        display: flex;
+        padding: 0 24px;
+        border-top: 1px solid var(--igsa-border);
+        flex-direction: column;
+        justify-content: center;
+        height: 60px;
+        box-sizing: border-box;
+        overflow: hidden;
+        background: linear-gradient(180deg, rgba(255,255,255,.02), rgba(255,255,255,.035));
+      }
+      #${ROOT_ID} .igsa-footer-slider {
+        width: 100%; height: 42px; overflow: hidden; position: relative;
+      }
+      #${ROOT_ID} .igsa-footer-slider-track {
+        display: flex; flex-direction: column; width: 100%; height: 100%;
+        transition: transform .45s cubic-bezier(.22,.61,.36,1);
+        will-change: transform;
+      }
+      #${ROOT_ID} .igsa-footer-slider-track.has-secondary {
+        transform: translateY(-100%);
+      }
+      #${ROOT_ID} .igsa-footer-slide {
+        flex: 0 0 100%; width: 100%;
+        display: flex; justify-content: space-between; align-items: center;
+        gap: 14px; box-sizing: border-box;
+      }
+      #${ROOT_ID} .igsa-footer-slide__meta { min-width: 0; }
+      #${ROOT_ID} .igsa-footer-slide__title {
+        font-size: 13px; font-weight: 700; line-height: 1.15; margin-bottom: 3px;
+      }
+      #${ROOT_ID} .igsa-footer-last-activity,
+      #${ROOT_ID} .igsa-footer-sync-text {
+        font-size: 12px; color: var(--igsa-muted); line-height: 1.3;
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 640px;
+      }
+      #${ROOT_ID} .igsa-footer-slide__badge,
+      #${ROOT_ID} .igsa-footer-sync-badge {
+        padding: 8px 10px; border-radius: 999px;
+        background: rgba(255,255,255,.08);
+        font-size: 11px; font-weight: 800;
+        white-space: nowrap; letter-spacing: .03em;
+      }
+      #${ROOT_ID} .igsa-footer-sync-slide.is-stale .igsa-footer-sync-badge {
+        color: #fb923c; background: rgba(251,146,60,.12);
+      }
+      #${ROOT_ID} .igsa-footer-sync-slide.is-fresh .igsa-footer-sync-badge {
+        color: #4ade80; background: rgba(74,222,128,.12);
+      }
       /* FAB */
       #${FAB_ID} { position: fixed; bottom: 24px; right: 24px; z-index: 999998; display: flex; align-items: center; gap: 12px; }
       #${FAB_ID} .igsa-launcher__body {
@@ -2065,24 +2274,121 @@ function renderExports() {
       #unfold-welcome__card::-webkit-scrollbar-thumb { background: rgba(255,255,255,.12); border-radius: 999px; }
 
       /* Journal UI */
-      .igsa-journal-timeline { padding: 16px; }
-      .igsa-journal-entry { margin-bottom: 24px; padding-bottom: 24px; border-bottom: 1px solid var(--igsa-border); }
-      .igsa-journal-entry:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
-      .igsa-journal-date { font-weight: 600; font-size: 15px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
-      .igsa-journal-changes { display: flex; flex-direction: column; gap: 16px; }
-      .igsa-journal-group-title { font-size: 13px; font-weight: 700; margin-bottom: 8px; text-transform: uppercase; letter-spacing: .05em; }
-      .igsa-text-green { color: #4ade80; }
-      .igsa-text-red { color: #f87171; }
-      .igsa-text-blue { color: #60a5fa; }
-      .igsa-text-orange { color: #fb923c; }
-      .igsa-journal-users { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px; }
-      .igsa-j-user { 
+      #${ROOT_ID} .igsa-overview-stack { display: flex; flex-direction: column; gap: 18px; }
+      #${ROOT_ID} .igsa-main__footer {
+        display: flex;
+        padding: 0 24px;
+        border-top: 1px solid var(--igsa-border);
+        flex-direction: column;
+        justify-content: center;
+        height: 60px;
+        box-sizing: border-box;
+        overflow: hidden;
+        background: linear-gradient(180deg, rgba(255,255,255,.02), rgba(255,255,255,.035));
+      }
+      #${ROOT_ID} .igsa-footer-slider {
+        width: 100%;
+        height: 42px;
+        overflow: hidden;
+        position: relative;
+      }
+      #${ROOT_ID} .igsa-footer-slider-track {
+        display: flex;
+        width: 100%;
+        height: 100%;
+        transition: transform .45s cubic-bezier(.22,.61,.36,1);
+        will-change: transform;
+      }
+      #${ROOT_ID} .igsa-footer-slider-track.has-secondary {
+        transform: translateX(-100%);
+      }
+      #${ROOT_ID} .igsa-footer-slide {
+        flex: 0 0 100%;
+        width: 100%;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 14px;
+        box-sizing: border-box;
+      }
+      #${ROOT_ID} .igsa-footer-slide__meta { min-width: 0; }
+      #${ROOT_ID} .igsa-footer-slide__title {
+        font-size: 13px;
+        font-weight: 700;
+        line-height: 1.15;
+        margin-bottom: 3px;
+      }
+      #${ROOT_ID} .igsa-footer-last-activity,
+      #${ROOT_ID} .igsa-footer-sync-text {
+        font-size: 12px;
+        color: var(--igsa-muted);
+        line-height: 1.3;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 640px;
+      }
+      #${ROOT_ID} .igsa-footer-slide__badge,
+      #${ROOT_ID} .igsa-footer-sync-badge {
+        padding: 8px 10px;
+        border-radius: 999px;
+        background: rgba(255,255,255,.08);
+        font-size: 11px;
+        font-weight: 800;
+        white-space: nowrap;
+        letter-spacing: .03em;
+      }
+      #${ROOT_ID} .igsa-footer-sync-slide.is-stale .igsa-footer-sync-badge {
+        color: #fb923c;
+        background: rgba(251,146,60,.12);
+      }
+      #${ROOT_ID} .igsa-footer-sync-slide.is-fresh .igsa-footer-sync-badge {
+        color: #4ade80;
+        background: rgba(74,222,128,.12);
+      }
+      #${ROOT_ID} .igsa-journal-shell {
+        padding: 20px;
+        border-radius: 22px;
+        background:
+          radial-gradient(circle at top right, rgba(34,211,238,.08), transparent 30%),
+          linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.025));
+        border: 1px solid var(--igsa-border);
+        box-shadow: inset 0 1px 0 rgba(255,255,255,.04);
+      }
+      #${ROOT_ID} .igsa-journal-head { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 18px; }
+      #${ROOT_ID} .igsa-journal-kicker { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--igsa-muted); }
+      #${ROOT_ID} .igsa-journal-title { margin: 6px 0 0; font-size: 24px; line-height: 1.1; }
+      #${ROOT_ID} .igsa-journal-pill { padding: 8px 12px; border-radius: 999px; background: rgba(255,255,255,.06); color: var(--igsa-text); font-size: 12px; font-weight: 700; white-space: nowrap; }
+      #${ROOT_ID} .igsa-journal-timeline { display: flex; flex-direction: column; gap: 14px; }
+      #${ROOT_ID} .igsa-journal-entry {
+        padding: 16px;
+        border-radius: 18px;
+        border: 1px solid rgba(255,255,255,.06);
+        background: linear-gradient(180deg, rgba(255,255,255,.03), rgba(255,255,255,.02));
+      }
+      #${ROOT_ID} .igsa-journal-date { font-weight: 600; font-size: 15px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+      #${ROOT_ID} .igsa-journal-summary { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 12px; color: var(--igsa-muted); font-size: 13px; }
+      #${ROOT_ID} .igsa-journal-changes { display: flex; flex-direction: column; gap: 16px; }
+      #${ROOT_ID} .igsa-journal-empty { padding: 12px; border-radius: 10px; background: rgba(255,255,255,.03); color: var(--igsa-muted); font-size: 13px; }
+      #${ROOT_ID} .igsa-journal-group {
+        padding: 12px;
+        border-radius: 14px;
+        background: rgba(255,255,255,.025);
+        border: 1px solid rgba(255,255,255,.04);
+      }
+      #${ROOT_ID} .igsa-journal-group-title { font-size: 13px; font-weight: 700; margin-bottom: 8px; text-transform: uppercase; letter-spacing: .05em; }
+      #${ROOT_ID} .igsa-text-green { color: #4ade80; }
+      #${ROOT_ID} .igsa-text-red { color: #f87171; }
+      #${ROOT_ID} .igsa-text-blue { color: #60a5fa; }
+      #${ROOT_ID} .igsa-text-orange { color: #fb923c; }
+      #${ROOT_ID} .igsa-journal-users { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px; }
+      #${ROOT_ID} .igsa-j-user { 
         display: flex; align-items: center; gap: 8px; padding: 6px; 
         background: rgba(255,255,255,.03); border-radius: 8px; text-decoration: none; color: var(--igsa-text); 
         transition: background .2s; font-size: 13px; font-weight: 500;
       }
-      .igsa-j-user:hover { background: rgba(255,255,255,.08); }
-      .igsa-j-user img { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; }
+      #${ROOT_ID} .igsa-j-user:hover { background: rgba(255,255,255,.08); }
+      #${ROOT_ID} .igsa-j-user img { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; }
 
       /* Mobile: FAB text hidden */
       #${FAB_ID} .igsa-launcher__text { display: none; }

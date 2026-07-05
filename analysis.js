@@ -134,64 +134,39 @@ console.log('##%UNFOLD loaded: analysis.js');
       speedCtrl.setBase(cfg.pageDelayMs);
 
       const existingCache = await getCachedAnalysis(account.username);
-      const isIncremental = !!(existingCache && existingCache.followers.length > 0);
-
-      if (existingCache && existingCache.account?.userId) {
-        setNotices([
-          {
-            type: "info",
-            text: `Incremental update — will fetch new pages since last analysis (${existingCache.followers.length} followers, ${existingCache.followings.length} followings cached)`,
-          },
-        ]);
-      }
 
       let followers;
       let followings;
       let followerMaxId = "";
       let followingMaxId = "";
 
-      const cachedMaxIdFollowers = existingCache?.followerMaxId || "";
-      const cachedMaxIdFollowing = existingCache?.followingMaxId || "";
-
       if (cfg.parallelLists) {
         [followers, followings] = await Promise.all([
           fetchRelationshipList(
-            account.userId, "followers", trackProgressUpdate, signal,
-            isIncremental ? cachedMaxIdFollowers : ""
+            account.userId, "followers", trackProgressUpdate, signal, ""
           ).then((r) => {
-            followerMaxId = r.lastMaxId || cachedMaxIdFollowers;
-            return (isIncremental && existingCache)
-              ? mergeDedup(existingCache.followers, r.users)
-              : r.users;
+            followerMaxId = r.lastMaxId || "";
+            return r.users;
           }),
           fetchRelationshipList(
-            account.userId, "following", trackProgressUpdate, signal,
-            isIncremental ? cachedMaxIdFollowing : ""
+            account.userId, "following", trackProgressUpdate, signal, ""
           ).then((r) => {
-            followingMaxId = r.lastMaxId || cachedMaxIdFollowing;
-            return (isIncremental && existingCache)
-              ? mergeDedup(existingCache.followings, r.users)
-              : r.users;
+            followingMaxId = r.lastMaxId || "";
+            return r.users;
           }),
         ]);
       } else {
         const fResult = await fetchRelationshipList(
-          account.userId, "followers", trackProgressUpdate, signal,
-          isIncremental ? cachedMaxIdFollowers : ""
+          account.userId, "followers", trackProgressUpdate, signal, ""
         );
-        followerMaxId = fResult.lastMaxId || cachedMaxIdFollowers;
-        followers = (isIncremental && existingCache)
-          ? mergeDedup(existingCache.followers, fResult.users)
-          : fResult.users;
+        followerMaxId = fResult.lastMaxId || "";
+        followers = fResult.users;
 
         const gResult = await fetchRelationshipList(
-          account.userId, "following", trackProgressUpdate, signal,
-          isIncremental ? cachedMaxIdFollowing : ""
+          account.userId, "following", trackProgressUpdate, signal, ""
         );
-        followingMaxId = gResult.lastMaxId || cachedMaxIdFollowing;
-        followings = (isIncremental && existingCache)
-          ? mergeDedup(existingCache.followings, gResult.users)
-          : gResult.users;
+        followingMaxId = gResult.lastMaxId || "";
+        followings = gResult.users;
       }
 
       state.fetchProgress.phase = "compute";
@@ -245,16 +220,15 @@ console.log('##%UNFOLD loaded: analysis.js');
       };
       await saveCachedAnalysis(account.username, cachePayload);
 
+      const historyEntry = {
+        timestamp: cachePayload.analyzedAt,
+        counts,
+        diff: createEmptyDiff(),
+      };
       if (oldCache && oldCache.followers && oldCache.followings) {
-        const diff = computeDiff(oldCache.followers, oldCache.followings, followers, followings);
-        const hasChanges = diff.gainedFollowers.length || diff.lostFollowers.length || diff.gainedFollowing.length || diff.lostFollowing.length;
-        if (hasChanges) {
-          await appendHistory(account.username, {
-            timestamp: cachePayload.analyzedAt,
-            diff,
-          });
-        }
+        historyEntry.diff = computeDiff(oldCache.followers, oldCache.followings, followers, followings);
       }
+      await appendHistory(account.username, historyEntry);
 
       clearNotices();
 
@@ -303,26 +277,6 @@ console.log('##%UNFOLD loaded: analysis.js');
     }
   }
 
-  function mergeDedup(existing, fresh) {
-    if (!fresh.length) return existing;
-    const seen = new Set();
-    const merged = [];
-    for (let i = 0; i < existing.length; i++) {
-      if (!seen.has(existing[i].username)) {
-        seen.add(existing[i].username);
-        merged.push(existing[i]);
-      }
-    }
-    for (let i = 0; i < fresh.length; i++) {
-      if (!seen.has(fresh[i].username)) {
-        seen.add(fresh[i].username);
-        merged.push(fresh[i]);
-      }
-    }
-    return merged;
-  }
-
-
   // ─── Background Mode ──────────────────────────────────────────────────────
 
   function startBackground() {
@@ -357,4 +311,4 @@ console.log('##%UNFOLD loaded: analysis.js');
     closeModal();
     await runAnalysis();
   }
-
+

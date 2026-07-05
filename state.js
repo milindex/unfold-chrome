@@ -77,7 +77,83 @@ console.log('##%UNFOLD loaded: state.js');
     dbOk: true,
     storageWarn: false,
     animating: false,
+    accountCheckedAt: 0,
+    accountSyncPromise: null,
   };
+
+  function createEmptyDiff() {
+    return {
+      gainedFollowers: [],
+      lostFollowers: [],
+      gainedFollowing: [],
+      lostFollowing: [],
+    };
+  }
+
+  function computeCountsFromLists(followers, followings) {
+    const safeFollowers = Array.isArray(followers) ? followers : [];
+    const safeFollowings = Array.isArray(followings) ? followings : [];
+    const followerSet = new Set();
+    const followingSet = new Set();
+
+    for (let i = 0; i < safeFollowers.length; i++) followerSet.add(safeFollowers[i].username);
+    for (let i = 0; i < safeFollowings.length; i++) followingSet.add(safeFollowings[i].username);
+
+    const counts = {
+      followers: safeFollowers.length,
+      followings: safeFollowings.length,
+      mutual: 0,
+      dontFollowMeBack: 0,
+      iDontFollowBack: 0,
+    };
+
+    for (let i = 0; i < safeFollowings.length; i++) {
+      if (followerSet.has(safeFollowings[i].username)) counts.mutual++;
+      else counts.dontFollowMeBack++;
+    }
+    for (let i = 0; i < safeFollowers.length; i++) {
+      if (!followingSet.has(safeFollowers[i].username)) counts.iDontFollowBack++;
+    }
+
+    return counts;
+  }
+
+  // Normalize history entries so older saved data can still render safely.
+  function normalizeHistoryEntry(entry, fallbackAnalysis) {
+    const fallbackCounts = fallbackAnalysis
+      ? (fallbackAnalysis.counts || computeCountsFromLists(fallbackAnalysis.followers, fallbackAnalysis.followings))
+      : null;
+    const diff = entry?.diff || createEmptyDiff();
+    return {
+      timestamp: entry?.timestamp || fallbackAnalysis?.analyzedAt || new Date().toISOString(),
+      counts: entry?.counts || fallbackCounts,
+      diff: {
+        gainedFollowers: Array.isArray(diff.gainedFollowers) ? diff.gainedFollowers : [],
+        lostFollowers: Array.isArray(diff.lostFollowers) ? diff.lostFollowers : [],
+        gainedFollowing: Array.isArray(diff.gainedFollowing) ? diff.gainedFollowing : [],
+        lostFollowing: Array.isArray(diff.lostFollowing) ? diff.lostFollowing : [],
+      },
+    };
+  }
+
+  // Hydrate account history and synthesize a fallback snapshot when only cache exists.
+  async function loadAccountHistory(username, fallbackAnalysis) {
+    if (!username) return [];
+    const raw = await getHistory(username);
+    const base = Array.isArray(raw) ? raw : [];
+    const history = base.map((entry) => normalizeHistoryEntry(entry, fallbackAnalysis));
+
+    if (!history.length && fallbackAnalysis) {
+      history.push(normalizeHistoryEntry({
+        timestamp: fallbackAnalysis.analyzedAt,
+        counts: fallbackAnalysis.counts || computeCountsFromLists(fallbackAnalysis.followers, fallbackAnalysis.followings),
+        diff: createEmptyDiff(),
+      }, fallbackAnalysis));
+    }
+
+    history.sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
+    return history;
+  }
 
   function getRuntimeConfig() {
     const preset = SPEED_PRESETS[state.settings.speed] || SPEED_PRESETS.balanced;
