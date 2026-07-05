@@ -36,7 +36,7 @@
 - [ ] IndexedDB Migrations
 - [ ] Avatar Cache
 - [ ] Incremental Rendering
-- [ ] Debounced Search
+- [x] Debounced Search
 - [ ] Worker CSV Export
 - [ ] IndexedDB Compression
 - [ ] Analytics Benchmark Page
