@@ -62,7 +62,7 @@
 - [x] Empty states
 - [ ] Better loading states
 - [ ] Better animations
-- [ ] Count-up number animations
+- [x] Count-up number animations
 - [x] Hover micro-interactions
 - [ ] Better tab transitions
 

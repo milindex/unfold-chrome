@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Unfold — Instagram Follower Analytics",
-  "version": "2.0.6",
+  "version": "2.0.7",
   "description": "Instagram follower analytics — follow-back checker, per-user stats, full-screen dashboard",
   "author": "Milind",
   "homepage_url": "https://github.com/local/unfold",

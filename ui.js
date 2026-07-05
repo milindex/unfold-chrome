@@ -1016,23 +1016,23 @@ console.log('##%UNFOLD loaded: ui.js');
       <div class="igsa-stats">
         <div class="igsa-stat" data-action="tab" data-tab="followers">
           <div class="igsa-stat-label">Followers</div>
-          <div class="igsa-stat-val">${formatNumber(counts.followers || 0)}</div>
+          <div class="igsa-stat-val" data-count="${counts.followers || 0}">0</div>
         </div>
         <div class="igsa-stat" data-action="tab" data-tab="followings">
           <div class="igsa-stat-label">Following</div>
-          <div class="igsa-stat-val">${formatNumber(counts.followings || 0)}</div>
+          <div class="igsa-stat-val" data-count="${counts.followings || 0}">0</div>
         </div>
         <div class="igsa-stat" data-action="tab" data-tab="mutual">
           <div class="igsa-stat-label">Mutual</div>
-          <div class="igsa-stat-val" style="color:var(--igsa-info)">${formatNumber(counts.mutual || 0)}</div>
+          <div class="igsa-stat-val" style="color:var(--igsa-info)" data-count="${counts.mutual || 0}">0</div>
         </div>
         <div class="igsa-stat" data-action="tab" data-tab="dontFollowMeBack">
           <div class="igsa-stat-label">Don't follow you back</div>
-          <div class="igsa-stat-val" style="color:var(--igsa-warning)">${formatNumber(counts.dontFollowMeBack || 0)}</div>
+          <div class="igsa-stat-val" style="color:var(--igsa-warning)" data-count="${counts.dontFollowMeBack || 0}">0</div>
         </div>
         <div class="igsa-stat" data-action="tab" data-tab="iDontFollowBack">
           <div class="igsa-stat-label">You don't follow back</div>
-          <div class="igsa-stat-val" style="color:var(--igsa-danger)">${formatNumber(counts.iDontFollowBack || 0)}</div>
+          <div class="igsa-stat-val" style="color:var(--igsa-danger)" data-count="${counts.iDontFollowBack || 0}">0</div>
         </div>
       </div>
       </section>
@@ -1307,6 +1307,27 @@ function renderExports() {
 
   const _avatarPreloader = new Set();
 
+  function animateStats() {
+    const els = state.modalRefs.listWrap?.querySelectorAll('.igsa-stat-val[data-count]');
+    if (!els?.length) return;
+    els.forEach(el => {
+      const target = parseInt(el.dataset.count);
+      if (isNaN(target) || target === 0) {
+        el.textContent = formatNumber(target);
+        return;
+      }
+      const duration = 500;
+      const start = performance.now();
+      function tick(now) {
+        const t = Math.min((now - start) / duration, 1);
+        const ease = 1 - Math.pow(1 - t, 3);
+        el.textContent = formatNumber(Math.round(ease * target));
+        if (t < 1) requestAnimationFrame(tick);
+      }
+      requestAnimationFrame(tick);
+    });
+  }
+
   function preloadAvatar(url) {
     if (!url || _avatarPreloader.has(url)) return;
     _avatarPreloader.add(url);
@@ -1336,6 +1357,8 @@ function renderExports() {
       state.modalRefs.searchEl.focus();
       if (selStart >= 0) state.modalRefs.searchEl.setSelectionRange(selStart, selEnd);
     }
+
+    if (state.activeTab === "overview") animateStats();
 
     if (_infiniteObserver) _infiniteObserver.disconnect();
     const sentinel = state.modalRefs.listWrap.querySelector('[data-sentinel]');
