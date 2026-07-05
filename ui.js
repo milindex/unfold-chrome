@@ -454,12 +454,19 @@ console.log('##%UNFOLD loaded: ui.js');
           runAnalysis();
           break;
         case "tab":
-          state.activeTab = target.dataset.tab;
-          state.panel = "main";
-          state.search = "";
-          state.renderLimit = getRuntimeConfig().listChunk;
-          invalidateFilterCache();
-          updateModalContent();
+          if (state.animating) break;
+          state.animating = true;
+          _bodyEl.classList.add("is-exiting");
+          setTimeout(() => {
+            state.activeTab = target.dataset.tab;
+            state.panel = "main";
+            state.search = "";
+            state.renderLimit = getRuntimeConfig().listChunk;
+            invalidateFilterCache();
+            updateModalContent();
+            _bodyEl.classList.remove("is-exiting");
+            state.animating = false;
+          }, 140);
           break;
         case "load-more":
           state.renderLimit += getRuntimeConfig().listChunk;
@@ -1431,8 +1438,9 @@ function renderExports() {
       _bodyEl.classList.add("is-exiting");
       setTimeout(() => {
         state.panel = panel;
-        state.animating = false;
         updateModalContent();
+        _bodyEl.classList.remove("is-exiting");
+        state.animating = false;
       }, 160);
     } else {
       state.panel = panel;

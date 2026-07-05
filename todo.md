@@ -64,7 +64,7 @@
 - [ ] Better animations
 - [x] Count-up number animations
 - [x] Hover micro-interactions
-- [ ] Better tab transitions
+- [x] Better tab transitions
 
 ---
 
@@ -75,7 +75,7 @@
 - [ ] Context Menu
 - [ ] Table View
 - [ ] Card View
-- [ ] Compact View
+- [x] Compact View
 - [ ] Density Settings
 - [ ] Theme Settings
 
