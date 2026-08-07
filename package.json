@@ -1,0 +1,15 @@
+{
+  "name": "unfold-chrome",
+  "version": "3.0.0",
+  "description": "Instagram follower analytics extension — Unfold",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "watch": "node build.mjs --watch"
+  },
+  "devDependencies": {
+    "esbuild": "^0.21.0",
+    "fake-indexeddb": "^6.2.5"
+  }
+}

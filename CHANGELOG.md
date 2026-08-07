@@ -5,6 +5,24 @@ All notable changes to the Unfold extension will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.0.0] - 2026-08-08
+
+### Added
+- **Build tooling**: Migrated to a modular `src/` structure with esbuild. `npm run build` bundles + minifies to `dist/`, with `npm run watch` for dev. CSS is now a real stylesheet (no more template-string CSS).
+- **Single-context architecture**: Analysis now runs entirely in the content script. The service worker, `sw_stubs.js`, and the message bridge were removed — eliminating progress/state-sync bugs.
+- **Persistent storage**: New **Settings → Data → Persistent storage** toggle. When ON, data is mirrored to instagram.com's page storage (auto-recovers on reinstall) and a JSON backup is auto-downloaded after each analysis. Manual "Back up now" / "Restore from backup" actions included.
+- **One-time legacy migration**: Normalizes old cache/history shapes and cleans up bogus diffs produced by truncated baselines.
+- **Broken-avatar fallback**: Journal rows whose profile pic URL 404s (e.g. username changed) now show an initials placeholder.
+
+### Fixed
+- **Re-analyze now works**: Account counts are synced from the analyzed result, so the "Re-analyze Needed" status clears after a fresh scan.
+- **Complete data on re-scan**: Full paginated fetch on every analysis (no resume from a stale cursor), fixing incomplete lists (e.g. 21/38 vs 313/287).
+- **Progress indication during re-analysis**: `bgRunning` is set during runs so the analyzing footer + progress bars show.
+- **ID-based diffs**: Journal diffs key on stable user `id` (with username fallback) so renames don't produce false positives.
+- **Journal CSS**: `.igsa-journal-*` styles restored after a bad CSS merge, aligned with the design system.
+- **Modal layout**: Boxed 80%-width modal with sidebar restored (a dead fullscreen CSS block was no longer overriding it).
+- **FAB peek positioning**: Peek opens above the launcher when the FAB is anchored to the bottom of the screen.
+
 ## [2.1.1] - 2026-07-05
 
 ### Added
